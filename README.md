@@ -10,6 +10,8 @@ Open **Price history** from the map popup or station sheet to choose a period en
 
 ## Download
 
+To install and track the signed release with [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/bettisfr/fuelhere` as the app source. Each release includes one APK, `FuelHere.apk`. The debug build is a separate app.
+
 Download the signed [FuelHere APK](https://github.com/bettisfr/fuelhere/releases/latest/download/FuelHere.apk) from GitHub Releases. Android asks you to confirm the installation and later updates. FuelHere checks for a new release when opened, at most once a day.
 
 ## Data sources
