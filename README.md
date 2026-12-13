@@ -2,7 +2,7 @@
 
 FuelHere is an Android app for fuel stations and prices, starting with the official open data of the Italian Ministry of Enterprises and Made in Italy (MIMIT) and extending to other European countries with official sources. The interface follows Android’s language settings and is available in English and Italian.
 
-Status: phase 1 of the [feasibility study and work plan](PLAN.md) (in Italian). The app finds the phone’s location and keeps a copy of the MIMIT station registry and daily prices on the phone, downloading the files only when MIMIT publishes new ones. The map and the station list come next.
+Status: phase 2 of the [feasibility study and work plan](PLAN.md) (in Italian). The app keeps a copy of the MIMIT station registry and daily prices on the phone, downloading the files only when MIMIT publishes new ones, and shows every station on an OpenStreetMap map: each marker gives the price of the chosen fuel (self service, attended or the lowest of the two), coloured from cheapest to dearest among the stations in view, above the station’s brand. Far from the ground, stations are grouped with their lowest price. The nearby list comes next.
 
 ## Data sources
 

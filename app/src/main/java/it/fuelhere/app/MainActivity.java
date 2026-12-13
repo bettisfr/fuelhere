@@ -2,6 +2,7 @@ package it.fuelhere.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -10,6 +11,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.webkit.WebView;
 import android.widget.TextView;
 
 import java.time.LocalDate;
@@ -17,20 +19,28 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.Locale;
 
+import it.fuelhere.app.data.FuelMode;
+import it.fuelhere.app.data.FuelType;
 import it.fuelhere.app.data.StationDatabase;
+import it.fuelhere.app.map.StationMap;
 import it.fuelhere.app.net.Background;
 import it.fuelhere.app.providers.MimitRefresh;
 import it.fuelhere.app.update.GitHubUpdates;
 
 /**
  * The dashboard: the phone's place at the top, the Map and Nearby tabs, and settings.
- * The tabs show placeholders until the map and the list arrive; a card summarises the MIMIT data on the phone.
+ * The Map tab shows the stations and their prices for the chosen fuel; Nearby summarises the location and
+ * the MIMIT data on the phone until the station list arrives.
  */
 public final class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION = 1;
     private static final int SETTINGS = 2;
 
     private enum Tab { MAP, NEARBY }
+
+    /** The fuels offered above the map, in menu order. */
+    private static final FuelType[] FUELS = {FuelType.PETROL, FuelType.DIESEL, FuelType.LPG, FuelType.CNG,
+            FuelType.HVO, FuelType.PREMIUM_PETROL, FuelType.PREMIUM_DIESEL, FuelType.LNG};
 
     private enum LocationState { FINDING, FOUND, PERMISSION_OFF, UNAVAILABLE }
 
@@ -40,6 +50,13 @@ public final class MainActivity extends Activity {
     private ScrollView scroll;
     private View mapTab;
     private View nearbyTab;
+    private View mapPanel;
+    private TextView mapStatus;
+    private TextView fuelChoice;
+    private TextView modeChoice;
+    private StationMap stationMap;
+    private FuelType fuel;
+    private FuelMode mode;
     private Tab tab = Tab.MAP;
     private LocationState locationState = LocationState.FINDING;
     private double latitude = Double.NaN;
@@ -68,6 +85,19 @@ public final class MainActivity extends Activity {
         scroll = findViewById(R.id.dashboard_scroll);
         mapTab = findViewById(R.id.tab_map);
         nearbyTab = findViewById(R.id.tab_nearby);
+        mapPanel = findViewById(R.id.map_panel);
+        mapStatus = findViewById(R.id.map_status);
+        fuelChoice = findViewById(R.id.fuel_choice);
+        modeChoice = findViewById(R.id.mode_choice);
+        SharedPreferences choices = getPreferences(MODE_PRIVATE);
+        fuel = enumValue(FuelType.class, choices.getString("fuel", null), FuelType.PETROL);
+        mode = enumValue(FuelMode.class, choices.getString("mode", null), FuelMode.LOWEST);
+        fuelChoice.setOnClickListener(view -> chooseFuel());
+        modeChoice.setOnClickListener(view -> chooseMode());
+        mapStatus.setOnClickListener(view -> {
+            if (dataFailed) loadData(true);
+        });
+        stationMap = new StationMap(this, (WebView) findViewById(R.id.map_web), fuel, mode);
         placeHeader.setOnClickListener(view -> currentLocation(true));
         findViewById(R.id.open_settings).setOnClickListener(view ->
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
@@ -85,6 +115,7 @@ public final class MainActivity extends Activity {
             currentLocation(!prefs.getBoolean("askedForLocation", false));
         } else {
             locationState = LocationState.FOUND;
+            stationMap.setLocation(latitude, longitude);
             render();
         }
         loadData(false);
@@ -103,6 +134,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         phoneLocation.cancel();
+        stationMap.destroy();
         super.onDestroy();
     }
 
@@ -138,6 +170,7 @@ public final class MainActivity extends Activity {
             longitude = fix.longitude();
             placeName = null;
             locationState = LocationState.FOUND;
+            stationMap.setLocation(latitude, longitude);
             render();
             countNearby();
             phoneLocation.resolve(latitude, longitude, appLocale(), place -> {
@@ -174,6 +207,7 @@ public final class MainActivity extends Activity {
                 data = result;
                 render();
                 countNearby();
+                stationMap.reload();
             });
         });
     }
@@ -210,6 +244,69 @@ public final class MainActivity extends Activity {
         return text;
     }
 
+    private void chooseFuel() {
+        String[] labels = new String[FUELS.length];
+        int selected = 0;
+        for (int i = 0; i < FUELS.length; i++) {
+            labels[i] = getString(fuelName(FUELS[i]));
+            if (FUELS[i] == fuel) selected = i;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.fuel_choice_title)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    fuel = FUELS[which];
+                    applyFuel();
+                    dialog.dismiss();
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void chooseMode() {
+        FuelMode[] modes = FuelMode.values();
+        String[] labels = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) labels[i] = getString(modeName(modes[i]));
+        new AlertDialog.Builder(this).setTitle(R.string.mode_choice_title)
+                .setSingleChoiceItems(labels, mode.ordinal(), (dialog, which) -> {
+                    mode = modes[which];
+                    applyFuel();
+                    dialog.dismiss();
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void applyFuel() {
+        getPreferences(MODE_PRIVATE).edit().putString("fuel", fuel.name()).putString("mode", mode.name()).apply();
+        stationMap.setFuel(fuel, mode);
+        render();
+    }
+
+    static int fuelName(FuelType type) {
+        return switch (type) {
+            case PETROL -> R.string.fuel_petrol;
+            case PREMIUM_PETROL -> R.string.fuel_premium_petrol;
+            case DIESEL -> R.string.fuel_diesel;
+            case PREMIUM_DIESEL -> R.string.fuel_premium_diesel;
+            case HVO -> R.string.fuel_hvo;
+            case LPG -> R.string.fuel_lpg;
+            case CNG -> R.string.fuel_cng;
+            case LNG, OTHER -> R.string.fuel_lng;
+        };
+    }
+
+    static int modeName(FuelMode mode) {
+        return switch (mode) {
+            case LOWEST -> R.string.fuel_mode_lowest;
+            case SELF -> R.string.fuel_self;
+            case ATTENDED -> R.string.fuel_attended;
+        };
+    }
+
+    private static <E extends Enum<E>> E enumValue(Class<E> type, String name, E fallback) {
+        if (name == null) return fallback;
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException error) {
+            return fallback;
+        }
+    }
+
     private void selectTab(Tab selected) {
         if (tab == selected) return;
         tab = selected;
@@ -231,10 +328,17 @@ public final class MainActivity extends Activity {
                     getString(R.string.current_location_unavailable), () -> currentLocation(true));
         }
         addCard(getString(R.string.data_title), dataText(), dataFailed ? () -> loadData(true) : null);
-        if (tab == Tab.MAP) {
-            addCard(getString(R.string.map_coming_title), getString(R.string.map_coming_body), null);
-        } else {
-            addCard(getString(R.string.nearby_coming_title), getString(R.string.nearby_coming_body), null);
+        addCard(getString(R.string.nearby_coming_title), getString(R.string.nearby_coming_body), null);
+        boolean onMap = tab == Tab.MAP;
+        mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
+        scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
+        fuelChoice.setText(getString(fuelName(fuel)) + "  ▾");
+        modeChoice.setText(getString(modeName(mode)) + "  ▾");
+        boolean showStatus = data == null && (dataLoading || dataFailed);
+        mapStatus.setVisibility(showStatus ? View.VISIBLE : View.GONE);
+        if (showStatus) {
+            mapStatus.setText(dataFailed ? getString(R.string.data_failed) + " " + getString(R.string.retry)
+                    : getString(R.string.data_loading));
         }
     }
 

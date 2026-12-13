@@ -8,7 +8,9 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteStatement;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
@@ -142,6 +144,35 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 Double.toString(south), Double.toString(north), Double.toString(west), Double.toString(east)})) {
             return rows.moveToFirst() ? rows.getInt(0) : 0;
         }
+    }
+
+    /**
+     * The stations inside a box with their lowest price for {@code type} under {@code mode}. Stations without
+     * that fuel come with a NaN price. SQLite takes the bare columns of a MIN() query from the row with the minimum.
+     */
+    public List<MapStation> stationsIn(double south, double west, double north, double east, FuelType type,
+                                       FuelMode mode) {
+        String self = switch (mode) {
+            case SELF -> " AND p.self = 1";
+            case ATTENDED -> " AND p.self = 0";
+            case LOWEST -> "";
+        };
+        List<MapStation> stations = new ArrayList<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT s.id, s.latitude, s.longitude, s.brand, s.name,"
+                + " s.address, s.municipality, s.motorway, MIN(p.price), p.self, p.reported_at FROM station s"
+                + " LEFT JOIN price p ON p.station_id = s.id AND p.type = ?" + self
+                + " WHERE s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ? GROUP BY s.id",
+                new String[]{type.name(), Double.toString(south), Double.toString(north), Double.toString(west),
+                        Double.toString(east)})) {
+            while (rows.moveToNext()) {
+                boolean priced = !rows.isNull(8);
+                stations.add(new MapStation(rows.getLong(0), rows.getDouble(1), rows.getDouble(2), rows.getString(3),
+                        rows.getString(4), rows.getString(5), rows.getString(6), rows.getInt(7) == 1,
+                        priced ? rows.getDouble(8) : Double.NaN, priced && rows.getInt(9) == 1,
+                        priced ? rows.getLong(10) : 0));
+            }
+        }
+        return stations;
     }
 
     public Summary summary() {

@@ -18,10 +18,27 @@
     <string name="current_location_unavailable">Current location unavailable</string>
     <string name="location_coordinates">%1$s, %2$s</string>
 
-    <string name="map_coming_title">Station map</string>
-    <string name="map_coming_body">The map of fuel stations and prices arrives in the next version.</string>
     <string name="nearby_coming_title">Nearby stations</string>
     <string name="nearby_coming_body">The list of nearby stations, sorted by price or distance, arrives in the next version.</string>
+
+    <string name="fuel_petrol">Petrol</string>
+    <string name="fuel_premium_petrol">Premium petrol</string>
+    <string name="fuel_diesel">Diesel</string>
+    <string name="fuel_premium_diesel">Premium diesel</string>
+    <string name="fuel_hvo">HVO</string>
+    <string name="fuel_lpg">LPG</string>
+    <string name="fuel_cng">CNG</string>
+    <string name="fuel_lng">LNG</string>
+    <string name="fuel_mode_lowest">Lowest price</string>
+    <string name="fuel_self">Self-service</string>
+    <string name="fuel_attended">Attended</string>
+    <string name="fuel_choice_title">Fuel</string>
+    <string name="mode_choice_title">Prices</string>
+    <string name="map_price_line">%1$s €/l · %2$s</string>
+    <string name="map_reported">Reported on %1$s</string>
+    <string name="map_no_price">No price for this fuel</string>
+    <string name="brand_unbranded">Unbranded</string>
+    <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_title">MIMIT data</string>
     <string name="data_loading">Downloading stations and prices…</string>

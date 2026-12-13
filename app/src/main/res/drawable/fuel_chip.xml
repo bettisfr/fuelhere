@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A choice button above the map, such as the fuel. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/fuel_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/fuel_subtle" />
+            <stroke android:width="@dimen/fuel_outline" android:color="@color/fuel_card_outline" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</ripple>

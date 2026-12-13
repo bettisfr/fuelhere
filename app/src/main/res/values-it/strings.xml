@@ -17,10 +17,27 @@
     <string name="current_location_unavailable">Posizione attuale non disponibile</string>
     <string name="location_coordinates">%1$s, %2$s</string>
 
-    <string name="map_coming_title">Mappa dei distributori</string>
-    <string name="map_coming_body">La mappa dei distributori e dei prezzi arriva nella prossima versione.</string>
     <string name="nearby_coming_title">Distributori vicini</string>
     <string name="nearby_coming_body">L\'elenco dei distributori vicini, ordinati per prezzo o distanza, arriva nella prossima versione.</string>
+
+    <string name="fuel_petrol">Benzina</string>
+    <string name="fuel_premium_petrol">Benzina premium</string>
+    <string name="fuel_diesel">Gasolio</string>
+    <string name="fuel_premium_diesel">Gasolio premium</string>
+    <string name="fuel_hvo">HVO</string>
+    <string name="fuel_lpg">GPL</string>
+    <string name="fuel_cng">Metano</string>
+    <string name="fuel_lng">GNL</string>
+    <string name="fuel_mode_lowest">Prezzo più basso</string>
+    <string name="fuel_self">Self</string>
+    <string name="fuel_attended">Servito</string>
+    <string name="fuel_choice_title">Carburante</string>
+    <string name="mode_choice_title">Prezzi</string>
+    <string name="map_price_line">%1$s €/l · %2$s</string>
+    <string name="map_reported">Comunicato il %1$s</string>
+    <string name="map_no_price">Nessun prezzo per questo carburante</string>
+    <string name="brand_unbranded">Pompa bianca</string>
+    <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>
     <string name="data_loading">Scaricamento di impianti e prezzi…</string>

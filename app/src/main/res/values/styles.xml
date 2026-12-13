@@ -79,6 +79,30 @@
         <item name="android:paddingBottom">12dp</item>
     </style>
 
+    <!-- A choice button above the map; it opens the list of options. -->
+    <style name="FuelText.Chip">
+        <item name="android:textSize">@dimen/fuel_text_callout</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/fuel_text</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:background">@drawable/fuel_chip</item>
+    </style>
+
+    <!-- A short notice over the map, such as "Downloading stations and prices…". -->
+    <style name="FuelText.MapStatus">
+        <item name="android:textSize">@dimen/fuel_text_callout</item>
+        <item name="android:textColor">@color/fuel_text</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:background">@drawable/fuel_chip</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
+
     <!-- The Map and Nearby tabs at the bottom. -->
     <style name="FuelDashboardTab" parent="@android:style/Widget.Material.ImageButton">
         <item name="android:background">@drawable/fuel_tab</item>

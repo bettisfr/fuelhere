@@ -1,0 +1,66 @@
+:root {
+  color-scheme:light;
+  --ink:#1f2b2a;
+  --muted:#4f615e;
+  --accent:#1d6b62;
+  --card:#fff;
+  --map:#dfe7e5;
+  --band0:#1b7a3e; --band1:#5f8f1f; --band2:#a8790c; --band3:#c4561a; --band4:#b3261e;
+  --none:#7c8a88;
+}
+:root.dark {
+  color-scheme:dark;
+  --ink:#eaf5f2;
+  --muted:#acc4bf;
+  --accent:#8fd6cb;
+  --card:#1a2c2a;
+  --map:#17302d;
+  --band0:#2e9b56; --band1:#73a334; --band2:#b98a1c; --band3:#d0692e; --band4:#cf4239;
+  --none:#5f6f6d;
+}
+html, body { height:100%; margin:0; background:var(--map); font-family:system-ui,sans-serif; }
+#map { height:100%; background:var(--map); }
+.dark .basemap { filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(.85); }
+#map .leaflet-control-attribution { font-size:10px; }
+.dark #map .leaflet-control-attribution { background:var(--card); color:var(--ink); }
+.leaflet-control-attribution a { color:var(--accent); }
+
+/* A station marker: the price above the brand, with a point at the station's exact position. */
+.pin-anchor { width:0; height:0; }
+.pin { position:absolute; left:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column;
+  align-items:center; filter:drop-shadow(0 1px 2px #0007); }
+.pin .box { display:flex; flex-direction:column; align-items:stretch; min-width:54px; max-width:96px;
+  border-radius:7px; overflow:hidden; border:1.5px solid #fff; background:var(--card); }
+.dark .pin .box { border-color:#cfe3df; }
+.pin .value { padding:2px 7px 1px; text-align:center; color:#fff; font:700 13px system-ui,sans-serif;
+  background:var(--none); white-space:nowrap; }
+.pin .brand { display:flex; align-items:center; gap:4px; padding:1px 6px 2px; color:var(--ink);
+  font:600 10px system-ui,sans-serif; white-space:nowrap; overflow:hidden; }
+.pin .brand span { overflow:hidden; text-overflow:ellipsis; }
+.pin .dot { flex:none; width:8px; height:8px; border-radius:50%; box-shadow:0 0 0 1px #0003; }
+.pin .tip { width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent;
+  border-top:7px solid #fff; margin-top:-1px; }
+.dark .pin .tip { border-top-color:#cfe3df; }
+.pin.motorway .box { border-style:dashed; }
+.pin .value.band0 { background:var(--band0); } .pin .value.band1 { background:var(--band1); }
+.pin .value.band2 { background:var(--band2); } .pin .value.band3 { background:var(--band3); }
+.pin .value.band4 { background:var(--band4); }
+.pin .value.suspect { opacity:.85; }
+.pin .value.empty { color:#fff; opacity:.75; }
+
+/* A group of stations: how many, and the lowest price among them. */
+.cluster { display:flex; flex-direction:column; align-items:center; justify-content:center; box-sizing:border-box;
+  border-radius:50%; background:var(--card); color:var(--ink); border:3px solid var(--none);
+  box-shadow:0 1px 4px #0005; font:600 11px system-ui,sans-serif; line-height:1.15; }
+.cluster div { display:flex; flex-direction:column; align-items:center; }
+.cluster b { font-size:13px; }
+.cluster span { font-size:10px; }
+.cluster.band0 { border-color:var(--band0); background:var(--card); } .cluster.band1 { border-color:var(--band1); background:var(--card); }
+.cluster.band2 { border-color:var(--band2); background:var(--card); } .cluster.band3 { border-color:var(--band3); background:var(--card); }
+.cluster.band4 { border-color:var(--band4); background:var(--card); }
+
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--card); color:var(--ink); }
+.leaflet-popup-content { margin:10px 12px; font-size:13px; line-height:1.4; }
+.popup-title { font-weight:700; font-size:14px; }
+.popup-muted { color:var(--muted); }
+.popup-price { font-weight:700; font-size:16px; margin-top:4px; }
