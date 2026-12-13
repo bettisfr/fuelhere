@@ -166,6 +166,21 @@ function updateHours(info) {
     if (pin.marker.isPopupOpen()) pin.marker.setPopupContent(popup(pin.station));
 }
 
+function priceAction(label, path) {
+    const button = element('button', 'button outlined price-action');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    const ns = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(ns, 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    const line = document.createElementNS(ns, 'path');
+    line.setAttribute('d', path);
+    icon.append(line);
+    button.append(icon);
+    return button;
+}
+
 function popup(station) {
     const box = element('div', 'sheet');
     box.append(element('div', 'popup-title', station.brand));
@@ -180,7 +195,7 @@ function popup(station) {
     }
     const pin = pins.get(station.id);
     if (pin) {
-        const check = element('button', 'button outlined', priceTexts.check);
+        const check = priceAction(priceTexts.check, 'M20 5V11H14 M20 11A8 8 0 1 0 19 16');
         check.disabled = !!pin.check && !pin.check.text;
         const status = element('div', 'popup-small', pin.check ? pin.check.text || priceTexts.loading : '');
         status.hidden = !pin.check;
@@ -194,12 +209,15 @@ function popup(station) {
             status.textContent = priceTexts.loading;
             FuelHere.checkPrice(station.id, station.dailyReported, pin.check.token, station.selection);
         });
-        const history = element('button', 'button outlined', priceTexts.history);
+        const history = priceAction(priceTexts.history, 'M3 4V20H21 M6 15L11 10L15 13L21 6');
         history.addEventListener('click', event => {
             event.stopPropagation();
             FuelHere.history(station.id, station.address);
         });
-        box.append(check, status, history);
+        status.setAttribute('aria-live', 'polite');
+        const tools = element('div', 'price-actions');
+        tools.append(check, history);
+        box.append(tools, status);
     }
     if (station.open) {
         const hours = element('div', 'popup-hours');

@@ -872,12 +872,11 @@ public final class MainActivity extends Activity {
 
     private void addLiveCheck(Sheet sheet, MapStation station, FuelType type, FuelMode service, Locale locale) {
         FlowLayout actions = sheet.chips();
-        sheet.chip(actions, getString(R.string.history), false, v ->
-                HistorySheet.show(this, station.id(), station.address(), type, service, getString(fuelName(type))));
         TextView message = detail(sheet.body(), "", R.style.FuelText_Body_Muted, 4);
         message.setVisibility(View.GONE);
         StationDatabase db = StationDatabase.get(this);
-        sheet.chip(actions, getString(R.string.live_check), false, button -> {
+        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        priceAction(sheet, actions, R.drawable.ic_price_refresh, R.string.live_check, button -> {
             button.setEnabled(false);
             message.setVisibility(View.VISIBLE);
             message.setText(R.string.live_loading);
@@ -890,6 +889,20 @@ public final class MainActivity extends Activity {
                 });
             });
         });
+        priceAction(sheet, actions, R.drawable.ic_price_history, R.string.history, v ->
+                HistorySheet.show(this, station.id(), station.address(), type, service, getString(fuelName(type))));
+    }
+
+    private void priceAction(Sheet sheet, FlowLayout row, int icon, int label, View.OnClickListener action) {
+        android.widget.ImageButton button = new android.widget.ImageButton(this);
+        button.setBackgroundResource(R.drawable.fuel_button_outlined);
+        button.setImageResource(icon);
+        int inset = sheet.dp(12);
+        button.setPadding(inset, inset, inset, inset);
+        button.setContentDescription(getString(label));
+        button.setTooltipText(getString(label));
+        button.setOnClickListener(action);
+        row.addView(button, sheet.dp(48), sheet.dp(48));
     }
 
     private TextView detail(LinearLayout body, String text, int style, int bottomDp) {

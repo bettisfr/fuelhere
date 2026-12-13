@@ -90,3 +90,10 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .button.outlined { border:1.5px solid var(--accent); background:transparent; color:var(--accent); }
 .button.star { width:44px; padding:0; font-size:18px; }
 .popup-status.open { color:#22a55a; } .popup-status.closed { color:#e04040; } .popup-status.unknown { color:var(--muted); }
+
+.price-actions { display:flex; gap:8px; margin:6px 0; }
+.button.price-action { display:grid; place-items:center; width:48px; height:48px; padding:0; border-radius:50%; }
+.price-action svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.price-action:active { background:var(--subtle); }
+.price-action:disabled { opacity:.55; }
