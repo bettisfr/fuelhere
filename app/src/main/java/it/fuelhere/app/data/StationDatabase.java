@@ -16,7 +16,7 @@ import java.util.Set;
 /** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
 public final class StationDatabase extends SQLiteOpenHelper {
     private static final String NAME = "stations.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
 
     /** Fills a table inside an open transaction; an exception rolls the whole import back. */
     public interface Import {
@@ -44,7 +44,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE station (id INTEGER PRIMARY KEY, operator TEXT, brand TEXT, name TEXT, address TEXT,"
-                + " municipality TEXT, province TEXT, motorway INTEGER NOT NULL, latitude REAL NOT NULL,"
+                + " municipality TEXT, province TEXT, highway INTEGER NOT NULL, latitude REAL NOT NULL,"
                 + " longitude REAL NOT NULL)");
         db.execSQL("CREATE INDEX station_position ON station (latitude, longitude)");
         db.execSQL("CREATE TABLE price (station_id INTEGER NOT NULL, label TEXT NOT NULL, type TEXT NOT NULL,"
@@ -60,10 +60,6 @@ public final class StationDatabase extends SQLiteOpenHelper {
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion == 1 && newVersion == 2) {
-            createHours(db);
-            return;
-        }
         db.execSQL("DROP TABLE IF EXISTS hours");
         db.execSQL("DROP TABLE IF EXISTS station");
         db.execSQL("DROP TABLE IF EXISTS price");
@@ -77,7 +73,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
         int[] count = {0};
         db.beginTransaction();
         try (SQLiteStatement insert = db.compileStatement("INSERT OR REPLACE INTO station (id, operator, brand, name,"
-                + " address, municipality, province, motorway, latitude, longitude) VALUES (?,?,?,?,?,?,?,?,?,?)")) {
+                + " address, municipality, province, highway, latitude, longitude) VALUES (?,?,?,?,?,?,?,?,?,?)")) {
             db.delete("station", null, null);
             source.run(new Sink() {
                 @Override public void station(Station station) {
@@ -89,7 +85,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
                     bindText(insert, 5, station.address());
                     bindText(insert, 6, station.municipality());
                     bindText(insert, 7, station.province());
-                    insert.bindLong(8, station.motorway() ? 1 : 0);
+                    insert.bindLong(8, station.highway() ? 1 : 0);
                     insert.bindDouble(9, station.latitude());
                     insert.bindDouble(10, station.longitude());
                     insert.executeInsert();
@@ -170,7 +166,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
         };
         List<MapStation> stations = new ArrayList<>();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT s.id, s.latitude, s.longitude, s.brand, s.name,"
-                + " s.address, s.municipality, s.motorway, MIN(p.price), p.self, p.reported_at FROM station s"
+                + " s.address, s.municipality, s.highway, MIN(p.price), p.self, p.reported_at FROM station s"
                 + " LEFT JOIN price p ON p.station_id = s.id AND p.type = ?" + self
                 + " WHERE s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ? GROUP BY s.id",
                 new String[]{type.name(), Double.toString(south), Double.toString(north), Double.toString(west),

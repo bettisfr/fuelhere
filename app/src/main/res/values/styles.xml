@@ -100,6 +100,19 @@
     </style>
 
     <!-- A short notice over the map, such as "Downloading stations and prices…". -->
+    <!-- A row of the place search: a place, or the phone's location. -->
+    <style name="FuelText.SearchRow">
+        <item name="android:textSize">@dimen/fuel_text_subhead</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
     <style name="FuelText.MapStatus">
         <item name="android:textSize">@dimen/fuel_text_callout</item>
         <item name="android:textColor">@color/fuel_text</item>

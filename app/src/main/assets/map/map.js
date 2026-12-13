@@ -42,6 +42,11 @@ function setLocation(latitude, longitude, center) {
     if (center) map.setView([latitude, longitude], Math.max(map.getZoom(), 13));
 }
 
+// Shows a place chosen by search, close enough to read the prices.
+function centerOn(latitude, longitude) {
+    map.setView([latitude, longitude], Math.max(map.getZoom(), 13));
+}
+
 function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -113,7 +118,7 @@ function copyHours(from, to) {
 // Price above, brand below, and a tip at the station: the marker is anchored at the tip.
 function pinIcon(station) {
     const priced = station.price != null;
-    const pin = element('div', 'pin' + (station.motorway ? ' motorway' : ''));
+    const pin = element('div', 'pin' + (station.highway ? ' highway' : ''));
     const box = element('div', 'box');
     const valueClass = !priced ? 'empty' : station.band >= 0 ? 'band' + station.band : 'suspect';
     box.append(element('div', 'value ' + valueClass, priced ? station.price : '–'));

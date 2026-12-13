@@ -40,8 +40,8 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .pin .tip { width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent;
   border-top:7px solid #fff; margin-top:-1px; }
 .dark .pin .tip { border-top-color:#cfe3df; }
-.pin.motorway .box { border-style:dashed; }
-/* Open or closed now, as the operator declared; grey when undeclared, hollow until known. */
+.pin.highway .box { border-style:dashed; }
+/* Open or closed now, as the operator declared; gray when undeclared, hollow until known. */
 .pin .led { flex:none; width:8px; height:8px; border-radius:50%; box-sizing:border-box; }
 .led.open { background:#22c55e; box-shadow:0 0 4px #22c55e; }
 .led.closed { background:#ef4444; box-shadow:0 0 4px #ef4444aa; }

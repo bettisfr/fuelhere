@@ -8,6 +8,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -19,6 +29,7 @@ import android.widget.TextView;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.List;
 import java.util.Locale;
 
 import it.fuelhere.app.data.FuelMode;
@@ -27,11 +38,12 @@ import it.fuelhere.app.data.StationDatabase;
 import it.fuelhere.app.map.StationMap;
 import it.fuelhere.app.net.Background;
 import it.fuelhere.app.providers.MimitRefresh;
+import it.fuelhere.app.providers.PlaceSearch;
 import it.fuelhere.app.update.GitHubUpdates;
 
 /**
  * The dashboard: the phone's place at the top, the Map and Nearby tabs, and settings.
- * The Map tab shows the stations and their prices for the chosen fuel; Nearby summarises the location and
+ * The Map tab shows the stations and their prices for the chosen fuel; Nearby summarizes the location and
  * the MIMIT data on the phone until the station list arrives.
  */
 public final class MainActivity extends Activity {
@@ -41,8 +53,8 @@ public final class MainActivity extends Activity {
     private enum Tab { MAP, NEARBY }
 
     /** The fuels offered above the map, in menu order. */
-    private static final FuelType[] FUELS = {FuelType.PETROL, FuelType.DIESEL, FuelType.LPG, FuelType.CNG,
-            FuelType.HVO, FuelType.PREMIUM_PETROL, FuelType.PREMIUM_DIESEL, FuelType.LNG};
+    private static final FuelType[] FUELS = {FuelType.GASOLINE, FuelType.DIESEL, FuelType.LPG, FuelType.CNG,
+            FuelType.HVO, FuelType.PREMIUM_GASOLINE, FuelType.PREMIUM_DIESEL, FuelType.LNG};
 
     private enum LocationState { FINDING, FOUND, PERMISSION_OFF, UNAVAILABLE }
 
@@ -63,6 +75,14 @@ public final class MainActivity extends Activity {
     private double latitude = Double.NaN;
     private double longitude = Double.NaN;
     private String placeName;
+    /** The place was chosen by search rather than found by the phone. */
+    private boolean placeChosen;
+    private View headerRow;
+    private View searchPanel;
+    private EditText searchEntry;
+    private LinearLayout searchResults;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Runnable pendingSearch;
     private StationDatabase.Summary data;
     private boolean dataLoading;
     private boolean dataFailed;
@@ -90,7 +110,7 @@ public final class MainActivity extends Activity {
         mapStatus = findViewById(R.id.map_status);
         filterLabel = findViewById(R.id.filter_label);
         SharedPreferences choices = getPreferences(MODE_PRIVATE);
-        fuel = enumValue(FuelType.class, choices.getString("fuel", null), FuelType.PETROL);
+        fuel = enumValue(FuelType.class, choices.getString("fuel", null), FuelType.GASOLINE);
         mode = enumValue(FuelMode.class, choices.getString("mode", null), FuelMode.LOWEST);
         filterLabel.setOnClickListener(view -> chooseFilters());
         findViewById(R.id.open_filters).setOnClickListener(view -> chooseFilters());
@@ -98,7 +118,9 @@ public final class MainActivity extends Activity {
             if (dataFailed) loadData(true);
         });
         stationMap = new StationMap(this, (WebView) findViewById(R.id.map_web), fuel, mode);
-        placeHeader.setOnClickListener(view -> currentLocation(true));
+        placeHeader.setOnClickListener(view -> openSearch());
+        findViewById(R.id.locate_me).setOnClickListener(view -> currentLocation(true));
+        setUpSearch();
         findViewById(R.id.open_settings).setOnClickListener(view ->
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         mapTab.setOnClickListener(view -> selectTab(Tab.MAP));
@@ -109,13 +131,15 @@ public final class MainActivity extends Activity {
             latitude = state.getDouble("latitude", Double.NaN);
             longitude = state.getDouble("longitude", Double.NaN);
             placeName = state.getString("place");
+            placeChosen = state.getBoolean("placeChosen");
         }
         if (Double.isNaN(latitude)) {
             SharedPreferences prefs = getPreferences(MODE_PRIVATE);
             currentLocation(!prefs.getBoolean("askedForLocation", false));
         } else {
             locationState = LocationState.FOUND;
-            stationMap.setLocation(latitude, longitude);
+            if (placeChosen) stationMap.centerOn(latitude, longitude);
+            else stationMap.setLocation(latitude, longitude);
             render();
         }
         loadData(false);
@@ -129,6 +153,7 @@ public final class MainActivity extends Activity {
             state.putDouble("latitude", latitude);
             state.putDouble("longitude", longitude);
             state.putString("place", placeName);
+            state.putBoolean("placeChosen", placeChosen);
         }
     }
 
@@ -169,8 +194,10 @@ public final class MainActivity extends Activity {
             latitude = fix.latitude();
             longitude = fix.longitude();
             placeName = null;
+            placeChosen = false;
             locationState = LocationState.FOUND;
             stationMap.setLocation(latitude, longitude);
+            stationMap.centerOn(latitude, longitude);
             render();
             countNearby();
             phoneLocation.resolve(latitude, longitude, appLocale(), place -> {
@@ -181,6 +208,127 @@ public final class MainActivity extends Activity {
             locationState = LocationState.UNAVAILABLE;
             render();
         });
+    }
+
+    private void setUpSearch() {
+        headerRow = findViewById(R.id.header_row);
+        searchPanel = findViewById(R.id.search_panel);
+        searchEntry = findViewById(R.id.search_entry);
+        searchResults = findViewById(R.id.search_results);
+        View clear = findViewById(R.id.search_clear);
+        View current = findViewById(R.id.search_current);
+        findViewById(R.id.search_back).setOnClickListener(view -> closeSearch());
+        clear.setOnClickListener(view -> searchEntry.setText(""));
+        current.setOnClickListener(view -> {
+            closeSearch();
+            currentLocation(true);
+        });
+        searchEntry.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable text) {
+                if (pendingSearch != null) main.removeCallbacks(pendingSearch);
+                String query = text.toString().trim();
+                clear.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
+                current.setVisibility(query.isEmpty() ? View.VISIBLE : View.GONE);
+                searchResults.removeAllViews();
+                if (query.length() < 2) return;
+                pendingSearch = () -> searchPlaces(query);
+                main.postDelayed(pendingSearch, 300);
+            }
+        });
+        searchEntry.setOnEditorActionListener((view, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+            if (pendingSearch != null) main.removeCallbacks(pendingSearch);
+            String query = searchEntry.getText().toString().trim();
+            if (query.length() >= 2) searchPlaces(query);
+            return true;
+        });
+    }
+
+    private void openSearch() {
+        headerRow.setVisibility(View.GONE);
+        searchPanel.setVisibility(View.VISIBLE);
+        searchEntry.setText("");
+        searchEntry.requestFocus();
+        searchEntry.post(() -> getSystemService(InputMethodManager.class)
+                .showSoftInput(searchEntry, InputMethodManager.SHOW_IMPLICIT));
+    }
+
+    private void closeSearch() {
+        if (pendingSearch != null) main.removeCallbacks(pendingSearch);
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(searchEntry.getWindowToken(), 0);
+        searchPanel.setVisibility(View.GONE);
+        headerRow.setVisibility(View.VISIBLE);
+    }
+
+    @SuppressWarnings("deprecation") // Back handling without AndroidX; the panel is part of this activity.
+    @Override public void onBackPressed() {
+        if (searchPanel.getVisibility() == View.VISIBLE) closeSearch();
+        else super.onBackPressed();
+    }
+
+    private void searchPlaces(String query) {
+        searchResults.removeAllViews();
+        searchResults.addView(searchRow(getString(R.string.searching), null, 0));
+        String language = appLocale().getLanguage();
+        Background.IO.execute(() -> {
+            List<PlaceSearch.Place> places;
+            try {
+                places = PlaceSearch.search(query, language);
+            } catch (Exception error) {
+                android.util.Log.w("FuelHere", "Place search failed", error);
+                places = null;
+            }
+            List<PlaceSearch.Place> found = places;
+            runOnUiThread(() -> {
+                if (isDestroyed() || !query.equals(searchEntry.getText().toString().trim())) return;
+                searchResults.removeAllViews();
+                if (found == null) {
+                    searchResults.addView(searchRow(getString(R.string.search_unavailable), null, 0));
+                } else if (found.isEmpty()) {
+                    searchResults.addView(searchRow(getString(R.string.no_places_found), null, 0));
+                }
+                if (found != null) for (PlaceSearch.Place place : found) {
+                    TextView row = searchRow(place.name(), place.detail(), R.drawable.ic_place);
+                    row.setOnClickListener(view -> choosePlace(place));
+                    searchResults.addView(row);
+                }
+            });
+        });
+    }
+
+    private TextView searchRow(String title, String detail, int icon) {
+        TextView row = new TextView(this, null, 0, R.style.FuelText_SearchRow);
+        SpannableStringBuilder text = new SpannableStringBuilder(title);
+        if (detail != null && !detail.isEmpty()) {
+            int start = text.length() + 1;
+            text.append('\n').append(detail);
+            text.setSpan(new ForegroundColorSpan(getColor(R.color.fuel_muted)), start, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.RelativeSizeSpan(0.85f), start, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        row.setText(text);
+        row.setFocusable(icon != 0);
+        if (icon == 0) row.setBackground(null);
+        row.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+        return row;
+    }
+
+    /** Shows the stations around a place found by search; the phone's position stays on the map. */
+    private void choosePlace(PlaceSearch.Place place) {
+        phoneLocation.cancel();
+        closeSearch();
+        latitude = place.latitude();
+        longitude = place.longitude();
+        placeName = place.name();
+        placeChosen = true;
+        locationState = LocationState.FOUND;
+        nearbyStations = -1;
+        stationMap.centerOn(latitude, longitude);
+        render();
+        countNearby();
     }
 
     /** Brings the phone's copy of the MIMIT files up to date, downloading only what changed. */
@@ -292,8 +440,8 @@ public final class MainActivity extends Activity {
 
     static int fuelName(FuelType type) {
         return switch (type) {
-            case PETROL -> R.string.fuel_petrol;
-            case PREMIUM_PETROL -> R.string.fuel_premium_petrol;
+            case GASOLINE -> R.string.fuel_gasoline;
+            case PREMIUM_GASOLINE -> R.string.fuel_premium_gasoline;
             case DIESEL -> R.string.fuel_diesel;
             case PREMIUM_DIESEL -> R.string.fuel_premium_diesel;
             case HVO -> R.string.fuel_hvo;
@@ -331,6 +479,8 @@ public final class MainActivity extends Activity {
         mapTab.setSelected(tab == Tab.MAP);
         nearbyTab.setSelected(tab == Tab.NEARBY);
         placeHeader.setText(placeName != null ? placeName : getString(R.string.current_location));
+        placeHeader.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                placeChosen ? R.drawable.ic_place : R.drawable.ic_current_location, 0, 0, 0);
         content.removeAllViews();
         switch (locationState) {
             case FINDING -> addCard(getString(R.string.current_location), getString(R.string.finding_location), null);

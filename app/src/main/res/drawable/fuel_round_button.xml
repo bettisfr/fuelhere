@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A round button floating on the map, such as "my location". -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/fuel_ripple">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/fuel_card" />
+            <stroke android:width="@dimen/fuel_outline" android:color="@color/fuel_card_outline" />
+        </shape>
+    </item>
+</ripple>

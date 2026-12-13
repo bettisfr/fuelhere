@@ -21,8 +21,8 @@
     <string name="nearby_coming_title">Nearby stations</string>
     <string name="nearby_coming_body">The list of nearby stations, sorted by price or distance, arrives in the next version.</string>
 
-    <string name="fuel_petrol">Petrol</string>
-    <string name="fuel_premium_petrol">Premium petrol</string>
+    <string name="fuel_gasoline">Gasoline</string>
+    <string name="fuel_premium_gasoline">Premium gasoline</string>
     <string name="fuel_diesel">Diesel</string>
     <string name="fuel_premium_diesel">Premium diesel</string>
     <string name="fuel_hvo">HVO</string>
@@ -48,6 +48,13 @@
     <string name="hours_phone">Phone %1$s</string>
     <string name="filters_title">Filters</string>
     <string name="filter_label">%1$s · %2$s</string>
+    <string name="search_place">Search for a place</string>
+    <string name="clear_search">Clear</string>
+    <string name="use_current_location">Use the phone’s location</string>
+    <string name="searching">Searching…</string>
+    <string name="no_places_found">No places found</string>
+    <string name="search_unavailable">Search is not available right now</string>
+    <string name="place_search_credit">Place search: Open-Meteo, GeoNames</string>
     <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_title">MIMIT data</string>

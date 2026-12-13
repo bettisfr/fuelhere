@@ -3,8 +3,8 @@ package it.fuelhere.app.map;
 import java.util.Arrays;
 
 /**
- * Five colour bands from cheapest to dearest, split at the quintiles of the prices in view, so the map always
- * shows where the cheaper stations are relative to their neighbours.
+ * Five color bands from cheapest to priciest, split at the quintiles of the prices in view, so the map always
+ * shows where the cheaper stations are relative to their neighbors.
  */
 public final class PriceBands {
     public static final int COUNT = 5;
@@ -18,7 +18,7 @@ public final class PriceBands {
         }
     }
 
-    /** 0 for the cheapest fifth up to 4 for the dearest; -1 without a price. Equal prices share a band. */
+    /** 0 for the cheapest fifth up to 4 for the priciest; -1 without a price. Equal prices share a band. */
     public int band(double price) {
         if (Double.isNaN(price)) return -1;
         int band = 0;

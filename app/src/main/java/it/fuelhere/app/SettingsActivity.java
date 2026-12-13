@@ -147,6 +147,7 @@ public final class SettingsActivity extends Activity {
         links.setClipToOutline(true);
         panel.addView(links);
         addCredit(links, R.string.fuel_data_credit, MimitCsv.SOURCE);
+        addCredit(links, R.string.place_search_credit, it.fuelhere.app.providers.PlaceSearch.SOURCE);
         addCredit(links, R.string.font_credit, "https://github.com/googlefonts/roboto-classic");
     }
 

@@ -69,6 +69,7 @@ public final class StationMap {
     private boolean ready;
     private double[] location;
     private boolean centeredOnLocation;
+    private double[] focus;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) // Only the app's own page is loaded.
     public StationMap(Activity activity, WebView web, FuelType fuel, FuelMode mode) {
@@ -132,20 +133,18 @@ public final class StationMap {
             options.put("dark", FuelTheme.isDark(activity));
             options.put("language", activity.getString(R.string.app_language_tag));
             options.put("dataCredit", activity.getString(R.string.map_data_credit));
-            double[] center = location != null ? location : ITALY;
+            double[] center = focus != null ? focus : location != null ? location : ITALY;
             options.put("center", new JSONArray().put(center[0]).put(center[1]));
-            options.put("zoom", location != null ? LOCAL_ZOOM : ITALY_ZOOM);
-            if (location != null) {
-                options.put("location", new JSONArray().put(location[0]).put(location[1]));
-                centeredOnLocation = true;
-            }
+            options.put("zoom", center != ITALY ? LOCAL_ZOOM : ITALY_ZOOM);
+            if (location != null) options.put("location", new JSONArray().put(location[0]).put(location[1]));
+            if (location != null || focus != null) centeredOnLocation = true;
             return options.toString();
         } catch (JSONException error) {
             throw new IllegalStateException(error);
         }
     }
 
-    /** Shows the phone's position; the first fix also centres the map on it. */
+    /** Shows the phone's position; the first fix also centers the map on it. */
     public void setLocation(double latitude, double longitude) {
         location = new double[]{latitude, longitude};
         if (!ready) return;
@@ -158,6 +157,13 @@ public final class StationMap {
         this.fuel = fuel;
         this.mode = mode;
         reload();
+    }
+
+    /** Moves the map to a place chosen by search, or back to the phone's position. */
+    public void centerOn(double latitude, double longitude) {
+        centeredOnLocation = true;
+        if (ready) web.evaluateJavascript("centerOn(" + latitude + "," + longitude + ")", null);
+        else focus = new double[]{latitude, longitude};
     }
 
     /** Queries the visible area again, for example after new prices arrive. */
@@ -321,7 +327,7 @@ public final class StationMap {
                 item.put("brand", brand != null ? brand : activity.getString(R.string.brand_unbranded));
                 item.put("name", station.name());
                 item.put("address", station.address() + ", " + station.municipality());
-                item.put("motorway", station.motorway());
+                item.put("highway", station.highway());
                 if (station.priced()) {
                     item.put("price", price(station.price()));
                     item.put("band", plausible.test(station.price()) ? bands.band(station.price()) : -1);

@@ -20,8 +20,8 @@
     <string name="nearby_coming_title">Distributori vicini</string>
     <string name="nearby_coming_body">L\'elenco dei distributori vicini, ordinati per prezzo o distanza, arriva nella prossima versione.</string>
 
-    <string name="fuel_petrol">Benzina</string>
-    <string name="fuel_premium_petrol">Benzina premium</string>
+    <string name="fuel_gasoline">Benzina</string>
+    <string name="fuel_premium_gasoline">Benzina premium</string>
     <string name="fuel_diesel">Gasolio</string>
     <string name="fuel_premium_diesel">Gasolio premium</string>
     <string name="fuel_hvo">HVO</string>
@@ -47,6 +47,13 @@
     <string name="hours_phone">Tel. %1$s</string>
     <string name="filters_title">Filtri</string>
     <string name="filter_label">%1$s · %2$s</string>
+    <string name="search_place">Cerca un luogo</string>
+    <string name="clear_search">Cancella</string>
+    <string name="use_current_location">Usa la posizione del telefono</string>
+    <string name="searching">Ricerca…</string>
+    <string name="no_places_found">Nessun luogo trovato</string>
+    <string name="search_unavailable">Ricerca non disponibile al momento</string>
+    <string name="place_search_credit">Ricerca luoghi: Open-Meteo, GeoNames</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>

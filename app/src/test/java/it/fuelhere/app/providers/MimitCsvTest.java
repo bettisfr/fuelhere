@@ -57,12 +57,12 @@ public class MimitCsvTest {
         assertEquals("SS.115 KM.158+302 S.N.", montallegro.address());
     }
 
-    @Test public void readsMotorwayStationsAndBrands() throws Exception {
+    @Test public void readsHighwayStationsAndBrands() throws Exception {
         List<Station> stations = stations();
         Station scrivia = station(stations, 50432);
-        assertTrue(scrivia.motorway());
+        assertTrue(scrivia.highway());
         assertEquals("Api-Ip", scrivia.brand());
-        assertFalse(station(stations, 59183).motorway());
+        assertFalse(station(stations, 59183).highway());
     }
 
     @Test public void swapsInvertedCoordinatesAndAcceptsDecimalCommas() throws Exception {
@@ -79,13 +79,13 @@ public class MimitCsvTest {
         }
         // The 0.000 price and the unreadable date are dropped.
         assertEquals(7, prices.size());
-        FuelPrice selfPetrol = prices.get(1);
-        assertEquals(3464, selfPetrol.stationId());
-        assertEquals(FuelType.PETROL, selfPetrol.type());
-        assertTrue(selfPetrol.self());
-        assertEquals(1.899, selfPetrol.price(), 1e-9);
+        FuelPrice selfGasoline = prices.get(1);
+        assertEquals(3464, selfGasoline.stationId());
+        assertEquals(FuelType.GASOLINE, selfGasoline.type());
+        assertTrue(selfGasoline.self());
+        assertEquals(1.899, selfGasoline.price(), 1e-9);
         // 20:00:11 in Italy in December is 19:00:11 UTC.
-        assertEquals(Instant.parse("2026-12-10T19:00:11Z").getEpochSecond(), selfPetrol.reportedAt());
+        assertEquals(Instant.parse("2026-12-10T19:00:11Z").getEpochSecond(), selfGasoline.reportedAt());
         assertFalse(prices.get(0).self());
         FuelPrice hvo = prices.get(6);
         assertEquals(FuelType.HVO, hvo.type());

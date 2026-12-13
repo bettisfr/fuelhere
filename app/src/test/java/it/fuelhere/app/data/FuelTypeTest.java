@@ -11,7 +11,7 @@ public class FuelTypeTest {
     }
 
     @Test public void classifiesEveryMimitProduct() {
-        check(FuelType.PETROL, "Benzina");
+        check(FuelType.GASOLINE, "Benzina");
         check(FuelType.DIESEL, "Gasolio");
         check(FuelType.LPG, "GPL");
         check(FuelType.CNG, "Metano", "L-GNC");
@@ -24,7 +24,7 @@ public class FuelTypeTest {
                 "Excellium Diesel", "Gasolio Oro Diesel", "Gasolio Artico", "Gasolio Energy D", "E-DIESEL",
                 "Gasolio Alpino", "GP DIESEL", "Gasolio Ecoplus", "Gasolio Gelo", "Blu Diesel Alpino",
                 "Excellium diesel", "Gasolio Artico Igloo", "Gasolio Plus", "Gasolio Prestazionale", "V-Power Diesel");
-        check(FuelType.PREMIUM_PETROL, "Blue Super", "HiQ Perform+", "Benzina speciale", "Benzina WR 100",
+        check(FuelType.PREMIUM_GASOLINE, "Blue Super", "HiQ Perform+", "Benzina speciale", "Benzina WR 100",
                 "Benzina Shell V Power", "F101", "Benzina Energy 98 ottani", "Benzina Plus 98", "V-Power",
                 "HiQ Perform B100 Ottani", "Benzina Speciale 98 Ottani", "Verde speciale", "F-101",
                 "Benzina 100 ottani", "Benzina 102 Ottani");
