@@ -15,10 +15,30 @@ import it.fuelhere.app.net.HttpText;
 public final class MimitArchive {
     private MimitArchive() {}
 
+    /** Completed quarters intersecting the inclusive interval, most recent first. */
+    public static List<LocalDate> quarters(LocalDate today, int days) {
+        LocalDate first = today.minusDays(days - 1L);
+        LocalDate end = today.withDayOfMonth(1).minusMonths((today.getMonthValue() - 1) % 3);
+        List<LocalDate> starts = new ArrayList<>();
+        while (end.isAfter(first)) {
+            end = end.minusMonths(3);
+            starts.add(end);
+        }
+        return starts;
+    }
+
+    private static File archiveFile(File cache, LocalDate start) {
+        return new File(cache, start.getYear() + "_" + ((start.getMonthValue() - 1) / 3 + 1) + "_tr.tar.gz");
+    }
+
+    public static boolean cached(File cache, LocalDate start) {
+        return archiveFile(cache, start).isFile();
+    }
+
     public static synchronized Map<Long,List<FuelPrice>> load(File cache, LocalDate start, long id) throws Exception {
         int year = start.getYear();
-        String name = year + "_" + ((start.getMonthValue() - 1) / 3 + 1) + "_tr.tar.gz";
-        File file = new File(cache, name);
+        File file = archiveFile(cache, start);
+        String name = file.getName();
         if (!file.exists()) {
             String url = "https://opendatacarburanti.mise.gov.it/categorized/prezzo_alle_8/" + year + "/" + name;
             File temp = File.createTempFile("quarter", ".part", cache);

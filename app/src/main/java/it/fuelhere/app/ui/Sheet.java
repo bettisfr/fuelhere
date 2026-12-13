@@ -126,6 +126,10 @@ public final class Sheet {
         dialog.show();
     }
 
+    public void onDismiss(Runnable action) {
+        dialog.setOnDismissListener(ignored -> action.run());
+    }
+
     public void dismiss() {
         dialog.dismiss();
     }
