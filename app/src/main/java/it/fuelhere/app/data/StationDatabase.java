@@ -1,0 +1,175 @@
+package it.fuelhere.app.data;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.database.sqlite.SQLiteStatement;
+
+import java.io.IOException;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
+public final class StationDatabase extends SQLiteOpenHelper {
+    private static final String NAME = "stations.db";
+    private static final int VERSION = 1;
+
+    /** Fills a table inside an open transaction; an exception rolls the whole import back. */
+    public interface Import {
+        void run(Sink sink) throws IOException;
+    }
+
+    /** Receives the rows of an import. */
+    public interface Sink {
+        void station(Station station);
+        void price(FuelPrice price);
+    }
+
+    public record Summary(int stations, int prices, String stationsExtraction, String pricesExtraction) {}
+
+    private static StationDatabase instance;
+
+    public static synchronized StationDatabase get(Context context) {
+        if (instance == null) instance = new StationDatabase(context.getApplicationContext());
+        return instance;
+    }
+
+    private StationDatabase(Context context) {
+        super(context, NAME, null, VERSION);
+    }
+
+    @Override public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE station (id INTEGER PRIMARY KEY, operator TEXT, brand TEXT, name TEXT, address TEXT,"
+                + " municipality TEXT, province TEXT, motorway INTEGER NOT NULL, latitude REAL NOT NULL,"
+                + " longitude REAL NOT NULL)");
+        db.execSQL("CREATE INDEX station_position ON station (latitude, longitude)");
+        db.execSQL("CREATE TABLE price (station_id INTEGER NOT NULL, label TEXT NOT NULL, type TEXT NOT NULL,"
+                + " self INTEGER NOT NULL, price REAL NOT NULL, reported_at INTEGER NOT NULL,"
+                + " PRIMARY KEY (station_id, label, self))");
+        db.execSQL("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)");
+    }
+
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS station");
+        db.execSQL("DROP TABLE IF EXISTS price");
+        db.execSQL("DROP TABLE IF EXISTS meta");
+        onCreate(db);
+    }
+
+    /** Replaces every station with those {@code source} passes, and drops the prices of stations no longer listed. */
+    public int replaceStations(Import source) throws IOException {
+        SQLiteDatabase db = getWritableDatabase();
+        int[] count = {0};
+        db.beginTransaction();
+        try (SQLiteStatement insert = db.compileStatement("INSERT OR REPLACE INTO station (id, operator, brand, name,"
+                + " address, municipality, province, motorway, latitude, longitude) VALUES (?,?,?,?,?,?,?,?,?,?)")) {
+            db.delete("station", null, null);
+            source.run(new Sink() {
+                @Override public void station(Station station) {
+                    insert.clearBindings();
+                    insert.bindLong(1, station.id());
+                    bindText(insert, 2, station.operator());
+                    bindText(insert, 3, station.brand());
+                    bindText(insert, 4, station.name());
+                    bindText(insert, 5, station.address());
+                    bindText(insert, 6, station.municipality());
+                    bindText(insert, 7, station.province());
+                    insert.bindLong(8, station.motorway() ? 1 : 0);
+                    insert.bindDouble(9, station.latitude());
+                    insert.bindDouble(10, station.longitude());
+                    insert.executeInsert();
+                    count[0]++;
+                }
+                @Override public void price(FuelPrice price) {}
+            });
+            db.execSQL("DELETE FROM price WHERE station_id NOT IN (SELECT id FROM station)");
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return count[0];
+    }
+
+    /**
+     * Replaces every price with those {@code source} passes. Prices of unknown stations are skipped, and when a
+     * file lists the same product twice the most recently reported price wins.
+     */
+    public int replacePrices(Import source) throws IOException {
+        SQLiteDatabase db = getWritableDatabase();
+        Set<Long> stations = stationIds(db);
+        int[] count = {0};
+        db.beginTransaction();
+        try (SQLiteStatement insert = db.compileStatement("INSERT OR REPLACE INTO price (station_id, label, type,"
+                + " self, price, reported_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE NOT EXISTS (SELECT 1 FROM price"
+                + " WHERE station_id = ?1 AND label = ?2 AND self = ?4 AND reported_at > ?6)")) {
+            db.delete("price", null, null);
+            source.run(new Sink() {
+                @Override public void station(Station station) {}
+                @Override public void price(FuelPrice price) {
+                    if (!stations.contains(price.stationId())) return;
+                    insert.clearBindings();
+                    insert.bindLong(1, price.stationId());
+                    insert.bindString(2, price.label());
+                    insert.bindString(3, price.type().name());
+                    insert.bindLong(4, price.self() ? 1 : 0);
+                    insert.bindDouble(5, price.price());
+                    insert.bindLong(6, price.reportedAt());
+                    insert.executeInsert();
+                    count[0]++;
+                }
+            });
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return count[0];
+    }
+
+    private static Set<Long> stationIds(SQLiteDatabase db) {
+        Set<Long> ids = new HashSet<>();
+        try (Cursor rows = db.rawQuery("SELECT id FROM station", null)) {
+            while (rows.moveToNext()) ids.add(rows.getLong(0));
+        }
+        return ids;
+    }
+
+    /** The number of stations within a box, such as the visible map area. */
+    public int countIn(double south, double west, double north, double east) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM station WHERE latitude BETWEEN ? AND ?"
+                + " AND longitude BETWEEN ? AND ?", new String[]{
+                Double.toString(south), Double.toString(north), Double.toString(west), Double.toString(east)})) {
+            return rows.moveToFirst() ? rows.getInt(0) : 0;
+        }
+    }
+
+    public Summary summary() {
+        SQLiteDatabase db = getReadableDatabase();
+        return new Summary(count(db, "station"), count(db, "price"), meta("stations_extraction"), meta("prices_extraction"));
+    }
+
+    private static int count(SQLiteDatabase db, String table) {
+        try (Cursor rows = db.rawQuery("SELECT COUNT(*) FROM " + table, null)) {
+            return rows.moveToFirst() ? rows.getInt(0) : 0;
+        }
+    }
+
+    public String meta(String key) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT value FROM meta WHERE key = ?", new String[]{key})) {
+            return rows.moveToFirst() ? rows.getString(0) : null;
+        }
+    }
+
+    public void setMeta(String key, String value) {
+        ContentValues row = new ContentValues();
+        row.put("key", key);
+        row.put("value", value);
+        getWritableDatabase().insertWithOnConflict("meta", null, row, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    private static void bindText(SQLiteStatement statement, int index, String value) {
+        if (value == null) statement.bindNull(index);
+        else statement.bindString(index, value);
+    }
+}

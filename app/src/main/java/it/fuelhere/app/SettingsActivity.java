@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
+import it.fuelhere.app.providers.MimitCsv;
 import it.fuelhere.app.ui.SettingRow;
 import it.fuelhere.app.update.GitHubUpdates;
 
@@ -145,6 +146,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout links = (LinearLayout) getLayoutInflater().inflate(R.layout.settings_section, panel, false);
         links.setClipToOutline(true);
         panel.addView(links);
+        addCredit(links, R.string.fuel_data_credit, MimitCsv.SOURCE);
         addCredit(links, R.string.font_credit, "https://github.com/googlefonts/roboto-classic");
     }
 

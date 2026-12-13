@@ -22,6 +22,12 @@
     <string name="nearby_coming_title">Distributori vicini</string>
     <string name="nearby_coming_body">L\'elenco dei distributori vicini, ordinati per prezzo o distanza, arriva nella prossima versione.</string>
 
+    <string name="data_title">Dati MIMIT</string>
+    <string name="data_loading">Scaricamento di impianti e prezzi…</string>
+    <string name="data_failed">Impossibile scaricare i dati MIMIT.</string>
+    <string name="data_summary">Estrazione del %1$s: %2$s impianti e %3$s prezzi.</string>
+    <string name="data_nearby">%1$s impianti entro circa 5 km.</string>
+
     <string name="settings">Impostazioni</string>
     <string name="settings_back">Indietro</string>
     <string name="settings_display">Visualizzazione</string>
@@ -32,6 +38,7 @@
     <string name="theme_dark">Scuro</string>
     <string name="app_language">Lingua</string>
     <string name="credits">Crediti</string>
+    <string name="fuel_data_credit">Impianti e prezzi: MIMIT Osservaprezzi carburanti, IODL 2.0</string>
     <string name="font_credit">Carattere Roboto</string>
 
     <string name="update_channel">Aggiornamenti app</string>

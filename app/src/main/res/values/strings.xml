@@ -23,6 +23,12 @@
     <string name="nearby_coming_title">Nearby stations</string>
     <string name="nearby_coming_body">The list of nearby stations, sorted by price or distance, arrives in the next version.</string>
 
+    <string name="data_title">MIMIT data</string>
+    <string name="data_loading">Downloading stations and prices…</string>
+    <string name="data_failed">Could not download the MIMIT data.</string>
+    <string name="data_summary">Extraction of %1$s: %2$s stations and %3$s prices.</string>
+    <string name="data_nearby">%1$s stations within about 5 km.</string>
+
     <string name="settings">Settings</string>
     <string name="settings_back">Back</string>
     <string name="settings_display">Display</string>
@@ -35,6 +41,7 @@
     <string name="language_italian" translatable="false">Italiano</string>
     <string name="language_english" translatable="false">English</string>
     <string name="credits">Credits</string>
+    <string name="fuel_data_credit">Stations and prices: MIMIT Osservaprezzi carburanti, IODL 2.0</string>
     <string name="font_credit">Roboto typeface</string>
 
     <string name="update_channel">App updates</string>

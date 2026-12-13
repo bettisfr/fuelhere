@@ -12,14 +12,19 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.Locale;
 
+import it.fuelhere.app.data.StationDatabase;
 import it.fuelhere.app.net.Background;
+import it.fuelhere.app.providers.MimitRefresh;
 import it.fuelhere.app.update.GitHubUpdates;
 
 /**
  * The dashboard: the phone's place at the top, the Map and Nearby tabs, and settings.
- * The tabs show placeholders until the station data arrive in the next version.
+ * The tabs show placeholders until the map and the list arrive; a card summarises the MIMIT data on the phone.
  */
 public final class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION = 1;
@@ -40,6 +45,10 @@ public final class MainActivity extends Activity {
     private double latitude = Double.NaN;
     private double longitude = Double.NaN;
     private String placeName;
+    private StationDatabase.Summary data;
+    private boolean dataLoading;
+    private boolean dataFailed;
+    private int nearbyStations = -1;
     private int appliedTheme;
     private int appliedLanguage;
 
@@ -78,6 +87,7 @@ public final class MainActivity extends Activity {
             locationState = LocationState.FOUND;
             render();
         }
+        loadData(false);
         if (getResources().getBoolean(R.bool.check_for_release_updates)) GitHubUpdates.checkAutomatically(this);
     }
 
@@ -129,6 +139,7 @@ public final class MainActivity extends Activity {
             placeName = null;
             locationState = LocationState.FOUND;
             render();
+            countNearby();
             phoneLocation.resolve(latitude, longitude, appLocale(), place -> {
                 placeName = place.name();
                 render();
@@ -137,6 +148,66 @@ public final class MainActivity extends Activity {
             locationState = LocationState.UNAVAILABLE;
             render();
         });
+    }
+
+    /** Brings the phone's copy of the MIMIT files up to date, downloading only what changed. */
+    private void loadData(boolean force) {
+        if (dataLoading) return;
+        dataLoading = true;
+        dataFailed = false;
+        render();
+        StationDatabase db = StationDatabase.get(this);
+        Background.IO.execute(() -> {
+            StationDatabase.Summary summary;
+            try {
+                summary = MimitRefresh.refresh(db, force);
+            } catch (Exception error) {
+                android.util.Log.w("FuelHere", "MIMIT refresh failed", error);
+                summary = db.summary();
+                if (summary.stations() == 0) summary = null;
+            }
+            StationDatabase.Summary result = summary;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                dataLoading = false;
+                dataFailed = result == null;
+                data = result;
+                render();
+                countNearby();
+            });
+        });
+    }
+
+    /** Counts the stations in a box of about 5 km around the phone. */
+    private void countNearby() {
+        if (data == null || locationState != LocationState.FOUND) return;
+        double lat = latitude;
+        double lon = longitude;
+        double dLat = 5 / 111.2;
+        double dLon = dLat / Math.cos(Math.toRadians(lat));
+        StationDatabase db = StationDatabase.get(this);
+        Background.IO.execute(() -> {
+            int count = db.countIn(lat - dLat, lon - dLon, lat + dLat, lon + dLon);
+            runOnUiThread(() -> {
+                if (isDestroyed() || lat != latitude || lon != longitude) return;
+                nearbyStations = count;
+                render();
+            });
+        });
+    }
+
+    private String dataText() {
+        if (dataLoading && data == null) return getString(R.string.data_loading);
+        if (dataFailed || data == null) return getString(R.string.data_failed);
+        Locale locale = appLocale();
+        String date = data.pricesExtraction() == null ? "–" : LocalDate.parse(data.pricesExtraction())
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale));
+        String text = getString(R.string.data_summary, date, String.format(locale, "%,d", data.stations()),
+                String.format(locale, "%,d", data.prices()));
+        if (nearbyStations >= 0 && locationState == LocationState.FOUND) {
+            text += "\n" + getString(R.string.data_nearby, String.format(locale, "%,d", nearbyStations));
+        }
+        return text;
     }
 
     private void selectTab(Tab selected) {
@@ -159,6 +230,7 @@ public final class MainActivity extends Activity {
             case UNAVAILABLE -> addCard(getString(R.string.current_location),
                     getString(R.string.current_location_unavailable), () -> currentLocation(true));
         }
+        addCard(getString(R.string.data_title), dataText(), dataFailed ? () -> loadData(true) : null);
         if (tab == Tab.MAP) {
             addCard(getString(R.string.map_coming_title), getString(R.string.map_coming_body), null);
         } else {

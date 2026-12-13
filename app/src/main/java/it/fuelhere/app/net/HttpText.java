@@ -6,6 +6,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 /** Blocking HTTP GET helpers; call them from {@link Background#IO}, never the main thread. */
 public final class HttpText {
@@ -55,6 +59,38 @@ public final class HttpText {
         HttpURLConnection connection = open(address, timeoutMs);
         try (InputStream stream = connection.getInputStream()) {
             return parser.parse(stream);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /** The validators a server sent with a file, to ask it later whether the file has changed. */
+    public record Validators(String etag, String lastModified) {
+        public static final Validators NONE = new Validators(null, null);
+    }
+
+    /** Reads a changed response body, given the validators that came with it. */
+    public interface ChangedParser<T> {
+        T parse(InputStream body, Validators validators) throws Exception;
+    }
+
+    /**
+     * Passes the body of {@code address} to {@code parser} unless it is unchanged since {@code known}:
+     * then the server answers 304 Not Modified and this returns null.
+     */
+    public static <T> T streamIfChanged(String address, int timeoutMs, Validators known, ChangedParser<T> parser,
+                                        String... headers) throws Exception {
+        List<String> request = new ArrayList<>(Arrays.asList(headers));
+        if (known.etag() != null) Collections.addAll(request, "If-None-Match", known.etag());
+        if (known.lastModified() != null) Collections.addAll(request, "If-Modified-Since", known.lastModified());
+        HttpURLConnection connection = open(address, timeoutMs, request.toArray(new String[0]));
+        try {
+            if (connection.getResponseCode() == HttpURLConnection.HTTP_NOT_MODIFIED) return null;
+            Validators validators = new Validators(connection.getHeaderField("ETag"),
+                    connection.getHeaderField("Last-Modified"));
+            try (InputStream stream = connection.getInputStream()) {
+                return parser.parse(stream, validators);
+            }
         } finally {
             connection.disconnect();
         }
