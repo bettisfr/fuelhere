@@ -71,4 +71,6 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .popup-price { font-weight:700; font-size:16px; margin-top:4px; }
 .popup-hours { margin-top:6px; padding-top:6px; border-top:1px solid var(--muted); }
 .popup-status { font-weight:700; }
+.popup-directions { display:block; margin-top:8px; padding:8px 0 2px; border-top:1px solid var(--muted);
+  font-weight:700; text-decoration:none; color:var(--accent); }
 .popup-status.open { color:#22a55a; } .popup-status.closed { color:#e04040; } .popup-status.unknown { color:var(--muted); }

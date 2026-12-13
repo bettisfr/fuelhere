@@ -17,6 +17,7 @@ import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -35,6 +36,7 @@ import java.util.Locale;
 import it.fuelhere.app.data.FuelMode;
 import it.fuelhere.app.data.FuelType;
 import it.fuelhere.app.data.StationDatabase;
+import it.fuelhere.app.map.MapFilter;
 import it.fuelhere.app.map.StationMap;
 import it.fuelhere.app.net.Background;
 import it.fuelhere.app.providers.MimitRefresh;
@@ -70,6 +72,7 @@ public final class MainActivity extends Activity {
     private StationMap stationMap;
     private FuelType fuel;
     private FuelMode mode;
+    private MapFilter filter;
     private Tab tab = Tab.MAP;
     private LocationState locationState = LocationState.FINDING;
     private double latitude = Double.NaN;
@@ -112,12 +115,13 @@ public final class MainActivity extends Activity {
         SharedPreferences choices = getPreferences(MODE_PRIVATE);
         fuel = enumValue(FuelType.class, choices.getString("fuel", null), FuelType.GASOLINE);
         mode = enumValue(FuelMode.class, choices.getString("mode", null), FuelMode.LOWEST);
+        filter = MapFilter.decode(choices.getString("filter", null));
         filterLabel.setOnClickListener(view -> chooseFilters());
         findViewById(R.id.open_filters).setOnClickListener(view -> chooseFilters());
         mapStatus.setOnClickListener(view -> {
             if (dataFailed) loadData(true);
         });
-        stationMap = new StationMap(this, (WebView) findViewById(R.id.map_web), fuel, mode);
+        stationMap = new StationMap(this, (WebView) findViewById(R.id.map_web), fuel, mode, filter);
         placeHeader.setOnClickListener(view -> openSearch());
         findViewById(R.id.locate_me).setOnClickListener(view -> currentLocation(true));
         setUpSearch();
@@ -446,8 +450,18 @@ public final class MainActivity extends Activity {
         return text;
     }
 
-    /** The filters dialog: the fuel and which of its prices to show, applied together. */
+    /** The filters dialog: fuel, service, roads, prices, opening hours and brands, applied together. */
     private void chooseFilters() {
+        StationDatabase db = StationDatabase.get(this);
+        Background.IO.execute(() -> {
+            List<String> brands = db.mainBrands(StationMap.LISTED_BRAND_MINIMUM);
+            runOnUiThread(() -> {
+                if (!isDestroyed()) showFilters(brands);
+            });
+        });
+    }
+
+    private void showFilters(List<String> listedBrands) {
         int padding = Math.round(20 * getResources().getDisplayMetrics().density);
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
@@ -457,14 +471,98 @@ public final class MainActivity extends Activity {
         RadioGroup modes = radioGroup(form, R.string.mode_choice_title);
         FuelMode[] modeValues = FuelMode.values();
         for (int i = 0; i < modeValues.length; i++) radio(modes, i, getString(modeName(modeValues[i])), modeValues[i] == mode);
+        RadioGroup roads = radioGroup(form, R.string.roads_title);
+        MapFilter.Roads[] roadValues = MapFilter.Roads.values();
+        int[] roadNames = {R.string.roads_all, R.string.roads_no_highways, R.string.roads_highways_only};
+        for (int i = 0; i < roadValues.length; i++) radio(roads, i, getString(roadNames[i]), roadValues[i] == filter.roads());
+        heading(form, R.string.price_title);
+        CheckBox belowAverage = checkBox(form, R.string.filter_below_average, filter.belowAverage());
+        CheckBox recent = checkBox(form, R.string.filter_recent, filter.recentOnly());
+        heading(form, R.string.hours_title);
+        CheckBox hideClosed = checkBox(form, R.string.filter_hide_closed, filter.hideClosed());
+        heading(form, R.string.brands_title);
+        java.util.Set<String> chosenBrands = new java.util.LinkedHashSet<>(filter.brands());
+        chosenBrands.retainAll(brandKeys(listedBrands));
+        TextView brandRow = new TextView(this, null, 0, R.style.FuelText_SearchRow);
+        brandRow.setText(brandSummary(chosenBrands));
+        brandRow.setOnClickListener(view -> chooseBrands(listedBrands, chosenBrands,
+                () -> brandRow.setText(brandSummary(chosenBrands))));
+        form.addView(brandRow);
         ScrollView scrolling = new ScrollView(this);
         scrolling.addView(form);
         new AlertDialog.Builder(this).setTitle(R.string.filters_title).setView(scrolling)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     fuel = FUELS[fuels.getCheckedRadioButtonId()];
                     mode = modeValues[modes.getCheckedRadioButtonId()];
-                    applyFuel();
-                }).setNegativeButton(android.R.string.cancel, null).show();
+                    filter = new MapFilter(roadValues[roads.getCheckedRadioButtonId()], belowAverage.isChecked(),
+                            recent.isChecked(), chosenBrands, hideClosed.isChecked());
+                    applyFilters();
+                })
+                .setNeutralButton(R.string.filters_reset, (dialog, which) -> {
+                    mode = FuelMode.LOWEST;
+                    filter = MapFilter.NONE;
+                    applyFilters();
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** The keys the brand choice offers: the listed brands and the rest together. */
+    private static java.util.Set<String> brandKeys(List<String> listedBrands) {
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>(listedBrands);
+        keys.add(MapFilter.OTHER_BRANDS);
+        return keys;
+    }
+
+    private String brandLabel(String key) {
+        if (key.equals(MapFilter.OTHER_BRANDS)) return getString(R.string.brands_other);
+        String name = it.fuelhere.app.map.Brands.name(key);
+        return name != null ? name : getString(R.string.brands_unbranded);
+    }
+
+    private String brandSummary(java.util.Set<String> chosen) {
+        if (chosen.isEmpty()) return getString(R.string.brands_all) + "  ›";
+        List<String> names = new java.util.ArrayList<>();
+        for (String key : chosen) names.add(brandLabel(key));
+        return String.join(", ", names) + "  ›";
+    }
+
+    /** Several brands at once; none chosen means every brand. */
+    private void chooseBrands(List<String> listedBrands, java.util.Set<String> chosen, Runnable changed) {
+        List<String> keys = new java.util.ArrayList<>(brandKeys(listedBrands));
+        String[] labels = new String[keys.size()];
+        boolean[] checked = new boolean[keys.size()];
+        for (int i = 0; i < keys.size(); i++) {
+            labels[i] = brandLabel(keys.get(i));
+            checked[i] = chosen.contains(keys.get(i));
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.brands_title)
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    chosen.clear();
+                    for (int i = 0; i < keys.size(); i++) if (checked[i]) chosen.add(keys.get(i));
+                    changed.run();
+                })
+                .setNeutralButton(R.string.brands_all, (dialog, which) -> {
+                    chosen.clear();
+                    changed.run();
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void heading(LinearLayout form, int title) {
+        TextView heading = new TextView(this, null, 0, R.style.SettingsText_SectionTitle);
+        heading.setText(title);
+        form.addView(heading);
+    }
+
+    private CheckBox checkBox(LinearLayout form, int label, boolean checked) {
+        CheckBox box = new CheckBox(this);
+        box.setText(label);
+        box.setTextSize(16);
+        box.setMinHeight(Math.round(44 * getResources().getDisplayMetrics().density));
+        box.setChecked(checked);
+        form.addView(box);
+        return box;
     }
 
     private RadioGroup radioGroup(LinearLayout form, int title) {
@@ -486,9 +584,10 @@ public final class MainActivity extends Activity {
         if (checked) group.check(id);
     }
 
-    private void applyFuel() {
-        getPreferences(MODE_PRIVATE).edit().putString("fuel", fuel.name()).putString("mode", mode.name()).apply();
-        stationMap.setFuel(fuel, mode);
+    private void applyFilters() {
+        getPreferences(MODE_PRIVATE).edit().putString("fuel", fuel.name()).putString("mode", mode.name())
+                .putString("filter", filter.encode()).apply();
+        stationMap.setFilters(fuel, mode, filter);
         render();
     }
 
@@ -549,7 +648,9 @@ public final class MainActivity extends Activity {
         boolean onMap = tab == Tab.MAP;
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
-        filterLabel.setText(getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode))));
+        String label = getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode)));
+        if (filter.active() > 0) label = getString(R.string.filter_label_more, label, filter.active());
+        filterLabel.setText(label);
         String status = null;
         if (data == null && dataFailed) status = getString(R.string.data_failed) + " " + getString(R.string.retry);
         else if (data == null && dataLoading) status = getString(R.string.data_loading);

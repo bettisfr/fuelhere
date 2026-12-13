@@ -193,6 +193,17 @@ public final class StationDatabase extends SQLiteOpenHelper {
         }
     }
 
+    /** The brands with at least {@code minimum} stations, most stations first; "" for stations without one. */
+    public List<String> mainBrands(int minimum) {
+        List<String> brands = new ArrayList<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT IFNULL(brand, ''), COUNT(*) FROM station"
+                + " GROUP BY IFNULL(brand, '') HAVING COUNT(*) >= ? ORDER BY COUNT(*) DESC",
+                new String[]{Integer.toString(minimum)})) {
+            while (rows.moveToNext()) brands.add(rows.getString(0));
+        }
+        return brands;
+    }
+
     /** A station record and when it was fetched, in epoch seconds. */
     public record StoredHours(long fetched, String body) {}
 

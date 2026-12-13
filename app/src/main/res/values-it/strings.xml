@@ -56,6 +56,22 @@
     <string name="no_places_found">Nessun luogo trovato</string>
     <string name="search_unavailable">Ricerca non disponibile al momento</string>
     <string name="place_search_credit">Ricerca luoghi: Open-Meteo, GeoNames</string>
+    <string name="roads_title">Strade</string>
+    <string name="roads_all">Tutte le strade</string>
+    <string name="roads_no_highways">Escludi autostrade</string>
+    <string name="roads_highways_only">Solo autostrade</string>
+    <string name="price_title">Prezzo</string>
+    <string name="filter_below_average">Solo sotto la media della zona in vista</string>
+    <string name="filter_recent">Nascondi prezzi più vecchi di 7 giorni</string>
+    <string name="hours_title">Orari</string>
+    <string name="filter_hide_closed">Nascondi i chiusi (con la mappa ingrandita)</string>
+    <string name="brands_title">Marchi</string>
+    <string name="brands_all">Tutti i marchi</string>
+    <string name="brands_other">Altri marchi</string>
+    <string name="brands_unbranded">Pompe bianche</string>
+    <string name="filters_reset">Azzera</string>
+    <string name="filter_label_more">%1$s · +%2$d</string>
+    <string name="directions">Indicazioni stradali</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>

@@ -57,6 +57,22 @@
     <string name="no_places_found">No places found</string>
     <string name="search_unavailable">Search is not available right now</string>
     <string name="place_search_credit">Place search: Open-Meteo, GeoNames</string>
+    <string name="roads_title">Roads</string>
+    <string name="roads_all">All roads</string>
+    <string name="roads_no_highways">No highways</string>
+    <string name="roads_highways_only">Highways only</string>
+    <string name="price_title">Price</string>
+    <string name="filter_below_average">Only below the average in view</string>
+    <string name="filter_recent">Hide prices older than 7 days</string>
+    <string name="hours_title">Opening hours</string>
+    <string name="filter_hide_closed">Hide stations declared closed (when zoomed in)</string>
+    <string name="brands_title">Brands</string>
+    <string name="brands_all">All brands</string>
+    <string name="brands_other">Other brands</string>
+    <string name="brands_unbranded">Unbranded</string>
+    <string name="filters_reset">Reset</string>
+    <string name="filter_label_more">%1$s · +%2$d</string>
+    <string name="directions">Directions</string>
     <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_title">MIMIT data</string>

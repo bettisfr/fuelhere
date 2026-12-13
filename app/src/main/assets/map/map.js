@@ -8,6 +8,8 @@ let groups;
 let here;
 // The markers drawn one by one, by station id, so their opening hours can be filled in as they arrive.
 let pins = new Map();
+// Whether stations declared closed are hidden, as the last data said.
+let hideClosed = false;
 
 function initialize(options) {
     document.documentElement.classList.toggle('dark', options.dark);
@@ -57,6 +59,7 @@ function element(tag, className, text) {
 // Groups are redrawn each time; station markers still in view are kept, so an open popup stays open
 // while the map moves. A tap on the map closes it.
 function showStations(data) {
+    hideClosed = data.hideClosed;
     groups.clearLayers();
     for (const group of data.clusters) {
         const size = group.count >= 1000 ? 50 : group.count >= 100 ? 46 : 40;
@@ -134,6 +137,11 @@ function pinIcon(station) {
 function updateHours(info) {
     const pin = pins.get(info.id);
     if (!pin) return;
+    if (hideClosed && info.open === 'closed' && !pin.marker.isPopupOpen()) {
+        stations.removeLayer(pin.marker);
+        pins.delete(info.id);
+        return;
+    }
     Object.assign(pin.station, info);
     pin.marker.setIcon(pinIcon(pin.station));
     if (pin.marker.isPopupOpen()) pin.marker.setPopupContent(popup(pin.station));
@@ -158,5 +166,12 @@ function popup(station) {
         if (station.phone) hours.append(element('div', 'popup-muted', station.phone));
         box.append(hours);
     }
+    const directions = element('a', 'popup-directions', station.directionsText);
+    directions.href = '#';
+    directions.addEventListener('click', event => {
+        event.preventDefault();
+        FuelHere.directions(station.lat, station.lng, station.brand + ' ' + (station.name || ''));
+    });
+    box.append(directions);
     return box;
 }

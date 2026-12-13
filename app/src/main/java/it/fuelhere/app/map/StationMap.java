@@ -65,6 +65,11 @@ public final class StationMap {
     private final Set<Long> hoursFailed = ConcurrentHashMap.newKeySet();
     private volatile FuelType fuel;
     private volatile FuelMode mode;
+    private volatile MapFilter filter;
+    /** The brands offered one by one in the filters; read again after new data arrives. */
+    private volatile Set<String> listedBrands;
+    /** Stations with at least this many outlets are offered one by one in the brand filter. */
+    public static final int LISTED_BRAND_MINIMUM = 50;
     private volatile double[] viewport;
     private boolean ready;
     private double[] location;
@@ -72,7 +77,8 @@ public final class StationMap {
     private double[] focus;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) // Only the app's own page is loaded.
-    public StationMap(Activity activity, WebView web, FuelType fuel, FuelMode mode) {
+    public StationMap(Activity activity, WebView web, FuelType fuel, FuelMode mode, MapFilter filter) {
+        this.filter = filter;
         this.activity = activity;
         this.web = web;
         this.fuel = fuel;
@@ -153,9 +159,10 @@ public final class StationMap {
         web.evaluateJavascript("setLocation(" + latitude + "," + longitude + "," + center + ")", null);
     }
 
-    public void setFuel(FuelType fuel, FuelMode mode) {
+    public void setFilters(FuelType fuel, FuelMode mode, MapFilter filter) {
         this.fuel = fuel;
         this.mode = mode;
+        this.filter = filter;
         reload();
     }
 
@@ -168,6 +175,7 @@ public final class StationMap {
 
     /** Queries the visible area again, for example after new prices arrive. */
     public void reload() {
+        listedBrands = null;
         double[] area = viewport;
         if (area != null) query(area);
     }
@@ -179,6 +187,20 @@ public final class StationMap {
     }
 
     private final class Bridge {
+        /** Opens the phone's maps app with directions to a station; geo: lets the user's own app answer. */
+        @JavascriptInterface public void directions(double latitude, double longitude, String label) {
+            String place = latitude + "," + longitude;
+            Uri geo = Uri.parse("geo:" + place + "?q=" + place + "(" + Uri.encode(label.trim()) + ")");
+            activity.runOnUiThread(() -> {
+                try {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW, geo));
+                } catch (android.content.ActivityNotFoundException noMapsApp) {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
+                            "https://www.openstreetmap.org/directions?route=%3B" + latitude + "%2C" + longitude)));
+                }
+            });
+        }
+
         @JavascriptInterface public void viewport(double south, double west, double north, double east, double zoom) {
             double[] area = {south, west, north, east, zoom};
             viewport = area;
@@ -190,14 +212,18 @@ public final class StationMap {
         int request = generation.incrementAndGet();
         FuelType type = fuel;
         FuelMode prices = mode;
+        MapFilter chosen = filter;
         Background.IO.execute(() -> {
             if (request != generation.get()) return;
+            Set<String> listed = listedBrands;
+            if (listed == null) listedBrands = listed = new java.util.HashSet<>(db.mainBrands(LISTED_BRAND_MINIMUM));
             // A margin around the view keeps stations at the edges from popping in while panning.
             double latMargin = (area[2] - area[0]) * 0.15;
             double lonMargin = (area[3] - area[1]) * 0.15;
             List<MapStation> stations = db.stationsIn(area[0] - latMargin, area[1] - lonMargin,
                     area[2] + latMargin, area[3] + lonMargin, type, prices);
-            Payload data = json(stations, area[4]);
+            stations = chosen.keep(stations, listed, System.currentTimeMillis() / 1000);
+            Payload data = json(stations, area[4], chosen);
             activity.runOnUiThread(() -> {
                 if (request == generation.get() && !activity.isDestroyed()) {
                     web.evaluateJavascript("showStations(" + data.json() + ")", null);
@@ -284,10 +310,12 @@ public final class StationMap {
         return json.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
     }
 
-    private Payload json(List<MapStation> stations, double zoom) {
+    private Payload json(List<MapStation> stations, double zoom, MapFilter chosen) {
         double[] prices = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
         PlausiblePrices plausible = new PlausiblePrices(prices);
         PriceBands bands = new PriceBands(plausible.filter(prices));
+        // The colors keep comparing with every station in view; the filter only hides the dearer half.
+        if (chosen.belowAverage()) stations = MapFilter.belowAverage(stations, plausible::test);
         MapClusters.Result result = MapClusters.build(stations, zoom, plausible::test);
         DateTimeFormatter day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                 .withZone(ZoneId.of("Europe/Rome"));
@@ -310,6 +338,7 @@ public final class StationMap {
                     if (hours != null) {
                         try {
                             JSONObject declared = hoursJson(OpeningHours.parse(hours.body()));
+                            if (chosen.hideClosed() && "closed".equals(declared.optString("open"))) continue;
                             for (java.util.Iterator<String> keys = declared.keys(); keys.hasNext(); ) {
                                 String key = keys.next();
                                 item.put(key, declared.get(key));
@@ -328,6 +357,7 @@ public final class StationMap {
                 item.put("name", station.name());
                 item.put("address", station.address() + ", " + station.municipality());
                 item.put("highway", station.highway());
+                item.put("directionsText", activity.getString(R.string.directions));
                 if (station.priced()) {
                     item.put("price", price(station.price()));
                     item.put("band", plausible.test(station.price()) ? bands.band(station.price()) : -1);
@@ -351,7 +381,8 @@ public final class StationMap {
                 item.put("band", bands.band(cluster.lowest()));
                 clusters.put(item);
             }
-            return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters).toString()),
+            return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
+                    .put("hideClosed", chosen.hideClosed()).toString()),
                     missing);
         } catch (JSONException error) {
             throw new IllegalStateException(error);
