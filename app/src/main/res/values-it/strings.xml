@@ -118,22 +118,16 @@
     <string name="history">Storico prezzi</string>
     <string name="history_days">%1$dg</string>
     <string name="history_best">Minore</string>
-    <string name="history_note">Per il trimestre in corso si usano i prezzi salvati dagli aggiornamenti dell’app. I vuoti indicano giorni mancanti.</string>
+    <string name="history_note">Il tratteggio collega le rilevazioni quando mancano dati. Le statistiche usano solo i prezzi rilevati.</string>
     <string name="history_archive">Storico prezzi MIMIT</string>
-    <string name="history_size">Archivi da scaricare: %1$d · Circa %2$d MB</string>
     <string name="history_quarter">T%1$d %2$d</string>
     <string name="history_empty">Nessun prezzo per questo periodo e servizio.</string>
     <string name="history_summary">%1$d/%2$d giorni · %6$s\nMin %3$.3f   Media %4$.3f   Max %5$.3f</string>
     <string name="history_change">\nMedia %1$+.2f%% sul periodo precedente (%2$d/%3$d giorni)</string>
     <string name="history_no_comparison">\nDati del periodo precedente assenti</string>
     <string name="history_loading">Importazione %1$s · %2$d/%3$d…</string>
-    <string name="history_failed">Archivi non disponibili: %1$d su %2$d. Riprova più tardi.</string>
-    <string name="history_loaded">Prezzi disponibili importati per questo distributore.</string>
+    <string name="history_failed">Alcune fonti non sono disponibili. Sono mostrati i prezzi salvati.</string>
+    <string name="history_loaded">MIMIT · Copie giornaliere da benzina-data su GitHub</string>
     <string name="history_range">%1$s – Oggi · %2$d giorni</string>
-    <string name="history_local">Il trimestre in corso non è ancora pubblicato. Passa a 180 giorni per includere il precedente.</string>
-    <string name="history_expand">Mostra 180 giorni</string>
-    <string name="history_busy">Caricamento storico…</string>
-    <string name="history_cache">Importa archivi salvati</string>
-    <string name="history_cached">Gli archivi per questo periodo sono già sul dispositivo.</string>
-    <string name="history_load">Scarica storico</string>
+    <string name="history_busy">Recupero automatico dei prezzi…</string>
 </resources>

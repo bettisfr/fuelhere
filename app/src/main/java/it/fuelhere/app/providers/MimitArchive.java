@@ -85,29 +85,33 @@ public final class MimitArchive {
                 LocalDate date = LocalDate.parse(path.substring(path.length()-12, path.length()-4),
                         DateTimeFormatter.BASIC_ISO_DATE);
                 if (date.isBefore(start) || !date.isBefore(start.plusMonths(3))) continue;
-                Map<String,FuelPrice> products = new HashMap<>();
-                for (int i = 0; i < size;) {
-                    int line = i;
-                    while (i < size && data[i] != '\n') i++;
-                    int len = i++ - line;
-                    if (len <= prefix.length || len > 1024) continue;
-                    int j = 0;
-                    while (j < prefix.length && data[line+j] == prefix[j]) j++;
-                    if (j != prefix.length) continue;
-                    FuelPrice price = MimitCsv.parsePrice(new String(data, line, len, StandardCharsets.UTF_8));
-                    if (price != null && Double.isFinite(price.price())) {
-                        products.merge(price.label() + ":" + price.self(), price,
-                                (a,b) -> a.reportedAt() > b.reportedAt() ? a : b);
-                    }
-                }
-                Map<String,FuelPrice> offers = new HashMap<>();
-                for (FuelPrice p : products.values()) offers.merge(p.type().name() + p.self(), p,
-                        (a,b) -> a.price() < b.price() ? a : b);
-                days.put(date.toEpochDay(), new ArrayList<>(offers.values()));
+                days.put(date.toEpochDay(), offers(data, size, prefix));
             }
             while (in.read(header) != -1) { /* verify gzip checksum */ }
         }
         if (days.isEmpty()) throw new IOException("No daily files");
         return days;
+    }
+
+    static List<FuelPrice> offers(byte[] data, int size, byte[] prefix) {
+        Map<String,FuelPrice> products = new HashMap<>();
+        for (int i = 0; i < size;) {
+            int line = i;
+            while (i < size && data[i] != '\n') i++;
+            int len = i++ - line;
+            if (len <= prefix.length || len > 1024) continue;
+            int j = 0;
+            while (j < prefix.length && data[line+j] == prefix[j]) j++;
+            if (j != prefix.length) continue;
+            FuelPrice price = MimitCsv.parsePrice(new String(data, line, len, StandardCharsets.UTF_8));
+            if (price != null && Double.isFinite(price.price())) {
+                products.merge(price.label() + ":" + price.self(), price,
+                        (a,b) -> a.reportedAt() > b.reportedAt() ? a : b);
+            }
+        }
+        Map<String,FuelPrice> offers = new HashMap<>();
+        for (FuelPrice p : products.values()) offers.merge(p.type().name() + p.self(), p,
+                (a,b) -> a.price() < b.price() ? a : b);
+        return new ArrayList<>(offers.values());
     }
 }
