@@ -159,18 +159,32 @@ public final class StationDatabase extends SQLiteOpenHelper {
      */
     public List<MapStation> stationsIn(double south, double west, double north, double east, FuelType type,
                                        FuelMode mode) {
+        return stations("s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ?", type, mode,
+                Double.toString(south), Double.toString(north), Double.toString(west), Double.toString(east));
+    }
+
+    /** The stations with these ids, priced like {@link #stationsIn}. */
+    public List<MapStation> stationsWithIds(java.util.Collection<Long> ids, FuelType type, FuelMode mode) {
+        if (ids.isEmpty()) return new ArrayList<>();
+        StringBuilder list = new StringBuilder();
+        for (long id : ids) list.append(list.length() == 0 ? "" : ",").append(id);
+        return stations("s.id IN (" + list + ")", type, mode);
+    }
+
+    private List<MapStation> stations(String where, FuelType type, FuelMode mode, String... whereArgs) {
         String self = switch (mode) {
             case SELF -> " AND p.self = 1";
             case ATTENDED -> " AND p.self = 0";
             case LOWEST -> "";
         };
+        String[] args = new String[whereArgs.length + 1];
+        args[0] = type.name();
+        System.arraycopy(whereArgs, 0, args, 1, whereArgs.length);
         List<MapStation> stations = new ArrayList<>();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT s.id, s.latitude, s.longitude, s.brand, s.name,"
                 + " s.address, s.municipality, s.highway, MIN(p.price), p.self, p.reported_at FROM station s"
                 + " LEFT JOIN price p ON p.station_id = s.id AND p.type = ?" + self
-                + " WHERE s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ? GROUP BY s.id",
-                new String[]{type.name(), Double.toString(south), Double.toString(north), Double.toString(west),
-                        Double.toString(east)})) {
+                + " WHERE " + where + " GROUP BY s.id", args)) {
             while (rows.moveToNext()) {
                 boolean priced = !rows.isNull(8);
                 stations.add(new MapStation(rows.getLong(0), rows.getDouble(1), rows.getDouble(2), rows.getString(3),

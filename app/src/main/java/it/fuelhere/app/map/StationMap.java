@@ -39,6 +39,9 @@ import it.fuelhere.app.data.OpeningHours;
 import it.fuelhere.app.data.StationDatabase;
 import it.fuelhere.app.net.Background;
 import it.fuelhere.app.providers.MimitHours;
+import it.fuelhere.app.data.Favorites;
+import it.fuelhere.app.ui.Directions;
+import it.fuelhere.app.ui.HoursText;
 
 /**
  * The Leaflet station map in a WebView. The page reports the visible area through the FuelHere bridge;
@@ -75,6 +78,8 @@ public final class StationMap {
     private double[] location;
     private boolean centeredOnLocation;
     private double[] focus;
+    /** Told when the user stars or unstars a station on the map. */
+    private Runnable favoritesChanged;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) // Only the app's own page is loaded.
     public StationMap(Activity activity, WebView web, FuelType fuel, FuelMode mode, MapFilter filter) {
@@ -173,6 +178,17 @@ public final class StationMap {
         else focus = new double[]{latitude, longitude};
     }
 
+    public void onFavoritesChanged(Runnable listener) {
+        favoritesChanged = listener;
+    }
+
+    /** Shows one station close up, for "show on map" in the lists. */
+    public void showStation(double latitude, double longitude) {
+        centeredOnLocation = true;
+        if (ready) web.evaluateJavascript("showStation(" + latitude + "," + longitude + ")", null);
+        else focus = new double[]{latitude, longitude};
+    }
+
     /** Queries the visible area again, for example after new prices arrive. */
     public void reload() {
         listedBrands = null;
@@ -187,18 +203,16 @@ public final class StationMap {
     }
 
     private final class Bridge {
-        /** Opens the phone's maps app with directions to a station; geo: lets the user's own app answer. */
+        /** Opens the phone's maps app with directions to a station. */
         @JavascriptInterface public void directions(double latitude, double longitude, String label) {
-            String place = latitude + "," + longitude;
-            Uri geo = Uri.parse("geo:" + place + "?q=" + place + "(" + Uri.encode(label.trim()) + ")");
-            activity.runOnUiThread(() -> {
-                try {
-                    activity.startActivity(new Intent(Intent.ACTION_VIEW, geo));
-                } catch (android.content.ActivityNotFoundException noMapsApp) {
-                    activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
-                            "https://www.openstreetmap.org/directions?route=%3B" + latitude + "%2C" + longitude)));
-                }
-            });
+            activity.runOnUiThread(() -> Directions.open(activity, latitude, longitude, label));
+        }
+
+        /** Stars or unstars a station; returns whether it is a favorite now. */
+        @JavascriptInterface public boolean toggleFavorite(long id) {
+            boolean favorite = Favorites.toggle(activity, id);
+            if (favoritesChanged != null) activity.runOnUiThread(favoritesChanged);
+            return favorite;
         }
 
         @JavascriptInterface public void viewport(double south, double west, double north, double east, double zoom) {
@@ -268,41 +282,18 @@ public final class StationMap {
 
     /** The marker light and popup lines for a station's declared hours, right now in Italy. */
     private JSONObject hoursJson(OpeningHours hours) throws JSONException {
-        ZonedDateTime now = ZonedDateTime.now(ITALIAN_TIME);
+        ZonedDateTime now = HoursText.now();
         JSONObject item = new JSONObject();
         OpeningHours.Status status = hours.status(now);
         item.put("open", status.name().toLowerCase(Locale.ROOT));
-        item.put("openText", activity.getString(switch (status) {
-            case OPEN -> R.string.hours_open;
-            case CLOSED -> R.string.hours_closed;
-            case UNKNOWN -> R.string.hours_unknown;
-        }));
-        OpeningHours.Day today = hours.day(now);
-        String todayText = switch (today.kind()) {
-            case ALL_DAY -> activity.getString(R.string.hours_all_day);
-            case CLOSED -> activity.getString(R.string.hours_closed_day);
-            case HOURS -> ranges(today.ranges());
-            case UNKNOWN -> null;
-        };
-        if (todayText != null) item.put("hoursToday", activity.getString(R.string.hours_today, todayText));
-        if (!hours.services().isEmpty()) {
-            item.put("services", activity.getString(R.string.hours_services, String.join(", ", hours.services())));
-        }
-        if (hours.phone() != null) item.put("phone", activity.getString(R.string.hours_phone, hours.phone()));
+        item.put("openText", HoursText.status(activity, status));
+        String today = HoursText.today(activity, hours, now);
+        if (today != null) item.put("hoursToday", today);
+        String services = HoursText.services(activity, hours);
+        if (services != null) item.put("services", services);
+        String phone = HoursText.phone(activity, hours);
+        if (phone != null) item.put("phone", phone);
         return item;
-    }
-
-    private static String ranges(List<int[]> ranges) {
-        StringBuilder text = new StringBuilder();
-        for (int[] range : ranges) {
-            if (text.length() > 0) text.append(", ");
-            text.append(clock(range[0])).append('–').append(clock(range[1]));
-        }
-        return text.toString();
-    }
-
-    private static String clock(int minutes) {
-        return String.format(Locale.ROOT, "%02d:%02d", minutes / 60 % 24, minutes % 60);
     }
 
     /** JSON allows U+2028 and U+2029 inside strings; older JavaScript does not. */
@@ -313,7 +304,9 @@ public final class StationMap {
     private Payload json(List<MapStation> stations, double zoom, MapFilter chosen) {
         double[] prices = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
         PlausiblePrices plausible = new PlausiblePrices(prices);
-        PriceBands bands = new PriceBands(plausible.filter(prices));
+        double[] believable = plausible.filter(prices);
+        PriceBands bands = new PriceBands(believable);
+        double average = java.util.Arrays.stream(believable).average().orElse(Double.NaN);
         // The colors keep comparing with every station in view; the filter only hides the dearer half.
         if (chosen.belowAverage()) stations = MapFilter.belowAverage(stations, plausible::test);
         MapClusters.Result result = MapClusters.build(stations, zoom, plausible::test);
@@ -328,6 +321,7 @@ public final class StationMap {
         }
         long now = System.currentTimeMillis() / 1000;
         List<Long> missing = new ArrayList<>();
+        Set<Long> favorites = Favorites.all(activity);
         try {
             JSONArray singles = new JSONArray();
             for (MapStation station : result.singles()) {
@@ -358,6 +352,7 @@ public final class StationMap {
                 item.put("address", station.address() + ", " + station.municipality());
                 item.put("highway", station.highway());
                 item.put("directionsText", activity.getString(R.string.directions));
+                item.put("favorite", favorites.contains(station.id()));
                 if (station.priced()) {
                     item.put("price", price(station.price()));
                     item.put("band", plausible.test(station.price()) ? bands.band(station.price()) : -1);
@@ -382,7 +377,10 @@ public final class StationMap {
                 clusters.put(item);
             }
             return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
-                    .put("hideClosed", chosen.hideClosed()).toString()),
+                    .put("hideClosed", chosen.hideClosed())
+                    .put("averageText", Double.isNaN(average) ? null : activity.getString(R.string.map_average, price(average)))
+                    .put("favoriteOn", activity.getString(R.string.favorite_remove))
+                    .put("favoriteOff", activity.getString(R.string.favorite_add)).toString()),
                     missing);
         } catch (JSONException error) {
             throw new IllegalStateException(error);

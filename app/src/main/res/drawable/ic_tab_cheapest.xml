@@ -1,0 +1,12 @@
+<!-- A price tag with a downward arrow: the cheapest stations. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3.5,12.5 L11.5,4.5 H19.5 V12.5 L11.5,20.5 Z"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineJoin="round" />
+    <path android:pathData="M15.5,7.4 a1.1,1.1 0,1 1,0 2.2 a1.1,1.1 0,1 1,0 -2.2"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M10.5,9.5 V15.5 M8.2,13.2 L10.5,15.5 L12.8,13.2"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

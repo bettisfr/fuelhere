@@ -113,6 +113,13 @@
         <item name="android:background">?android:attr/selectableItemBackground</item>
     </style>
 
+    <!-- The price in a list row. -->
+    <style name="FuelText.RowPrice">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/fuel_accent</item>
+    </style>
+
     <style name="FuelText.MapStatus">
         <item name="android:textSize">@dimen/fuel_text_callout</item>
         <item name="android:textColor">@color/fuel_text</item>

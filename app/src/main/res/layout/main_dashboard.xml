@@ -142,13 +142,31 @@
             android:tooltipText="@string/tab_map" />
 
         <ImageButton
-            android:id="@+id/tab_nearby"
+            android:id="@+id/tab_nearest"
             style="@style/FuelDashboardTab"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_nearby"
-            android:src="@drawable/ic_tab_nearby"
-            android:tooltipText="@string/tab_nearby" />
+            android:contentDescription="@string/tab_nearest"
+            android:src="@drawable/ic_tab_nearest"
+            android:tooltipText="@string/tab_nearest" />
+        <ImageButton
+            android:id="@+id/tab_cheapest"
+            style="@style/FuelDashboardTab"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/tab_cheapest"
+            android:src="@drawable/ic_tab_cheapest"
+            android:tooltipText="@string/tab_cheapest" />
+        <ImageButton
+            android:id="@+id/tab_favorites"
+            style="@style/FuelDashboardTab"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/tab_favorites"
+            android:src="@drawable/ic_tab_favorites"
+            android:tooltipText="@string/tab_favorites" />
     </LinearLayout>
 </LinearLayout>

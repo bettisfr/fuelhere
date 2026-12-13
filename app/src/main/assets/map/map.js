@@ -10,6 +10,8 @@ let here;
 let pins = new Map();
 // Whether stations declared closed are hidden, as the last data said.
 let hideClosed = false;
+let favoriteTexts = {};
+let averageBox;
 
 function initialize(options) {
     document.documentElement.classList.toggle('dark', options.dark);
@@ -44,6 +46,21 @@ function setLocation(latitude, longitude, center) {
     if (center) map.setView([latitude, longitude], Math.max(map.getZoom(), 13));
 }
 
+// The average believable price in view, in a badge at the top right.
+function showAverage(text) {
+    if (!averageBox) {
+        averageBox = element('div', 'average');
+        document.getElementById('map').appendChild(averageBox);
+    }
+    averageBox.textContent = text || '';
+    averageBox.style.display = text ? 'block' : 'none';
+}
+
+// One station close up, for "show on map" in the lists.
+function showStation(latitude, longitude) {
+    map.setView([latitude, longitude], 16);
+}
+
 // Shows a place chosen by search, close enough to read the prices.
 function centerOn(latitude, longitude) {
     map.setView([latitude, longitude], Math.max(map.getZoom(), 13));
@@ -60,6 +77,8 @@ function element(tag, className, text) {
 // while the map moves. A tap on the map closes it.
 function showStations(data) {
     hideClosed = data.hideClosed;
+    favoriteTexts = {on: data.favoriteOn, off: data.favoriteOff};
+    showAverage(data.averageText);
     groups.clearLayers();
     for (const group of data.clusters) {
         const size = group.count >= 1000 ? 50 : group.count >= 100 ? 46 : 40;
@@ -172,6 +191,16 @@ function popup(station) {
         event.preventDefault();
         FuelHere.directions(station.lat, station.lng, station.brand + ' ' + (station.name || ''));
     });
-    box.append(directions);
+    const star = element('a', 'popup-favorite', (station.favorite ? '★ ' : '☆ ')
+        + (station.favorite ? favoriteTexts.on : favoriteTexts.off));
+    star.href = '#';
+    star.addEventListener('click', event => {
+        event.preventDefault();
+        station.favorite = FuelHere.toggleFavorite(station.id);
+        star.textContent = (station.favorite ? '★ ' : '☆ ') + (station.favorite ? favoriteTexts.on : favoriteTexts.off);
+    });
+    const actions = element('div', 'popup-actions');
+    actions.append(directions, star);
+    box.append(actions);
     return box;
 }

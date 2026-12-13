@@ -8,17 +8,13 @@
     <string name="no_browser">Nessun browser disponibile</string>
 
     <string name="tab_map">Mappa</string>
-    <string name="tab_nearby">Vicini</string>
     <string name="retry">Riprova</string>
 
     <string name="current_location">Posizione attuale</string>
     <string name="finding_location">Ricerca della posizione…</string>
     <string name="location_permission_off">Autorizzazione alla posizione disattivata</string>
     <string name="current_location_unavailable">Posizione attuale non disponibile</string>
-    <string name="location_coordinates">%1$s, %2$s</string>
 
-    <string name="nearby_coming_title">Distributori vicini</string>
-    <string name="nearby_coming_body">L\'elenco dei distributori vicini, ordinati per prezzo o distanza, arriva nella prossima versione.</string>
 
     <string name="fuel_gasoline">Benzina</string>
     <string name="fuel_premium_gasoline">Benzina premium</string>
@@ -72,6 +68,20 @@
     <string name="filters_reset">Azzera</string>
     <string name="filter_label_more">%1$s · +%2$d</string>
     <string name="directions">Indicazioni stradali</string>
+    <string name="map_average">Media %1$s €</string>
+    <string name="favorite_add">Aggiungi ai preferiti</string>
+    <string name="favorite_remove">Rimuovi dai preferiti</string>
+    <string name="tab_nearest">Più vicini</string>
+    <string name="tab_cheapest">Più economici</string>
+    <string name="tab_favorites">Preferiti</string>
+    <string name="list_within">Entro %1$s km da %2$s</string>
+    <string name="list_loading">Ricerca dei distributori…</string>
+    <string name="list_empty">Nessun distributore qui corrisponde ai filtri.</string>
+    <string name="list_needs_place">Scegli un luogo, o attiva la posizione, per vedere i distributori intorno.</string>
+    <string name="favorites_empty">Tocca la stella su un distributore, nella mappa o in un elenco, per ritrovarlo qui.</string>
+    <string name="show_on_map">Mostra sulla mappa</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="distance_km">%1$s km</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>
@@ -81,7 +91,6 @@
     <string name="data_loading">Scaricamento di impianti e prezzi…</string>
     <string name="data_failed">Impossibile scaricare i dati MIMIT.</string>
     <string name="data_summary">Estrazione del %1$s: %2$s impianti e %3$s prezzi.</string>
-    <string name="data_nearby">%1$s impianti entro circa 5 km.</string>
 
     <string name="settings">Impostazioni</string>
     <string name="settings_back">Indietro</string>

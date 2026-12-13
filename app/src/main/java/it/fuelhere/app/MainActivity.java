@@ -33,6 +33,15 @@ import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
 
+import it.fuelhere.app.data.Favorites;
+import it.fuelhere.app.data.MapStation;
+import it.fuelhere.app.data.OpeningHours;
+import it.fuelhere.app.data.StationLists;
+import it.fuelhere.app.map.Brands;
+import it.fuelhere.app.map.PlausiblePrices;
+import it.fuelhere.app.providers.MimitHours;
+import it.fuelhere.app.ui.Directions;
+import it.fuelhere.app.ui.HoursText;
 import it.fuelhere.app.data.FuelMode;
 import it.fuelhere.app.data.FuelType;
 import it.fuelhere.app.data.StationDatabase;
@@ -44,15 +53,19 @@ import it.fuelhere.app.providers.PlaceSearch;
 import it.fuelhere.app.update.GitHubUpdates;
 
 /**
- * The dashboard: the phone's place at the top, the Map and Nearby tabs, and settings.
- * The Map tab shows the stations and their prices for the chosen fuel; Nearby summarizes the location and
- * the MIMIT data on the phone until the station list arrives.
+ * The dashboard: the place at the top, with search and filters; the Map, Nearest, Cheapest and Favorites
+ * tabs; and settings. The lists use the map's filters, and each station opens its details and directions.
  */
 public final class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION = 1;
     private static final int SETTINGS = 2;
 
-    private enum Tab { MAP, NEARBY }
+    private enum Tab { MAP, NEAREST, CHEAPEST, FAVORITES }
+
+    /** The Nearest list looks this far, the Cheapest list this far, and each shows at most LIST_SIZE. */
+    private static final double NEAREST_KM = 25;
+    private static final double CHEAPEST_KM = 10;
+    private static final int LIST_SIZE = 30;
 
     /** The fuels offered above the map, in menu order. */
     private static final FuelType[] FUELS = {FuelType.GASOLINE, FuelType.DIESEL, FuelType.LPG, FuelType.CNG,
@@ -65,7 +78,10 @@ public final class MainActivity extends Activity {
     private LinearLayout content;
     private ScrollView scroll;
     private View mapTab;
-    private View nearbyTab;
+    private View[] tabViews;
+    private List<StationLists.Ranked> listRows;
+    private String listAverage;
+    private int listGeneration;
     private View mapPanel;
     private TextView mapStatus;
     private TextView filterLabel;
@@ -89,7 +105,6 @@ public final class MainActivity extends Activity {
     private StationDatabase.Summary data;
     private boolean dataLoading;
     private boolean dataFailed;
-    private int nearbyStations = -1;
     private int appliedTheme;
     private int appliedLanguage;
 
@@ -108,7 +123,8 @@ public final class MainActivity extends Activity {
         content = findViewById(R.id.dashboard_content);
         scroll = findViewById(R.id.dashboard_scroll);
         mapTab = findViewById(R.id.tab_map);
-        nearbyTab = findViewById(R.id.tab_nearby);
+        tabViews = new View[]{mapTab, findViewById(R.id.tab_nearest), findViewById(R.id.tab_cheapest),
+                findViewById(R.id.tab_favorites)};
         mapPanel = findViewById(R.id.map_panel);
         mapStatus = findViewById(R.id.map_status);
         filterLabel = findViewById(R.id.filter_label);
@@ -127,8 +143,8 @@ public final class MainActivity extends Activity {
         setUpSearch();
         findViewById(R.id.open_settings).setOnClickListener(view ->
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
-        mapTab.setOnClickListener(view -> selectTab(Tab.MAP));
-        nearbyTab.setOnClickListener(view -> selectTab(Tab.NEARBY));
+        for (Tab each : Tab.values()) tabViews[each.ordinal()].setOnClickListener(view -> selectTab(each));
+        stationMap.onFavoritesChanged(this::refreshList);
 
         if (state != null) {
             tab = Tab.values()[state.getInt("tab", 0)];
@@ -203,7 +219,7 @@ public final class MainActivity extends Activity {
             stationMap.setLocation(latitude, longitude);
             stationMap.centerOn(latitude, longitude);
             render();
-            countNearby();
+            refreshList();
             phoneLocation.resolve(latitude, longitude, appLocale(), place -> {
                 placeName = place.name();
                 render();
@@ -329,10 +345,9 @@ public final class MainActivity extends Activity {
         placeName = place.name();
         placeChosen = true;
         locationState = LocationState.FOUND;
-        nearbyStations = -1;
         stationMap.centerOn(latitude, longitude);
         render();
-        countNearby();
+        refreshList();
     }
 
     /**
@@ -354,7 +369,7 @@ public final class MainActivity extends Activity {
                 if (haveData) {
                     data = stored;
                     stationMap.reload();
-                    countNearby();
+                    refreshList();
                 }
                 if (check && haveData) showNote(getString(R.string.data_updating), 0);
                 render();
@@ -387,7 +402,7 @@ public final class MainActivity extends Activity {
                 data = result;
                 if (changed) {
                     stationMap.reload();
-                    countNearby();
+                    refreshList();
                 }
                 if (result != null && haveData) {
                     String day = pricesDay(result);
@@ -418,24 +433,6 @@ public final class MainActivity extends Activity {
                 .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale()));
     }
 
-    /** Counts the stations in a box of about 5 km around the phone. */
-    private void countNearby() {
-        if (data == null || locationState != LocationState.FOUND) return;
-        double lat = latitude;
-        double lon = longitude;
-        double dLat = 5 / 111.2;
-        double dLon = dLat / Math.cos(Math.toRadians(lat));
-        StationDatabase db = StationDatabase.get(this);
-        Background.IO.execute(() -> {
-            int count = db.countIn(lat - dLat, lon - dLon, lat + dLat, lon + dLon);
-            runOnUiThread(() -> {
-                if (isDestroyed() || lat != latitude || lon != longitude) return;
-                nearbyStations = count;
-                render();
-            });
-        });
-    }
-
     private String dataText() {
         if (dataLoading && data == null) return getString(R.string.data_loading);
         if (dataFailed || data == null) return getString(R.string.data_failed);
@@ -444,9 +441,6 @@ public final class MainActivity extends Activity {
                 .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale));
         String text = getString(R.string.data_summary, date, String.format(locale, "%,d", data.stations()),
                 String.format(locale, "%,d", data.prices()));
-        if (nearbyStations >= 0 && locationState == LocationState.FOUND) {
-            text += "\n" + getString(R.string.data_nearby, String.format(locale, "%,d", nearbyStations));
-        }
         return text;
     }
 
@@ -624,30 +618,21 @@ public final class MainActivity extends Activity {
     private void selectTab(Tab selected) {
         if (tab == selected) return;
         tab = selected;
+        listRows = null;
+        refreshList();
         render();
         scroll.scrollTo(0, 0);
     }
 
     private void render() {
-        mapTab.setSelected(tab == Tab.MAP);
-        nearbyTab.setSelected(tab == Tab.NEARBY);
+        for (Tab each : Tab.values()) tabViews[each.ordinal()].setSelected(tab == each);
         placeHeader.setText(placeName != null ? placeName : getString(R.string.current_location));
         placeHeader.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 placeChosen ? R.drawable.ic_place : R.drawable.ic_current_location, 0, 0, 0);
-        content.removeAllViews();
-        switch (locationState) {
-            case FINDING -> addCard(getString(R.string.current_location), getString(R.string.finding_location), null);
-            case FOUND -> addCard(getString(R.string.current_location), coordinates(), null);
-            case PERMISSION_OFF -> addCard(getString(R.string.current_location),
-                    getString(R.string.location_permission_off), () -> currentLocation(true));
-            case UNAVAILABLE -> addCard(getString(R.string.current_location),
-                    getString(R.string.current_location_unavailable), () -> currentLocation(true));
-        }
-        addCard(getString(R.string.data_title), dataText(), dataFailed ? () -> loadData(true) : null);
-        addCard(getString(R.string.nearby_coming_title), getString(R.string.nearby_coming_body), null);
         boolean onMap = tab == Tab.MAP;
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
+        if (!onMap) renderList();
         String label = getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode)));
         if (filter.active() > 0) label = getString(R.string.filter_label_more, label, filter.active());
         filterLabel.setText(label);
@@ -659,10 +644,194 @@ public final class MainActivity extends Activity {
         if (status != null) mapStatus.setText(status);
     }
 
-    private String coordinates() {
+    /** The Nearest, Cheapest or Favorites list, with the filters in use and the data's date at the end. */
+    private void renderList() {
+        content.removeAllViews();
+        boolean needsPlace = tab != Tab.FAVORITES;
+        String place = placeName != null ? placeName : getString(R.string.current_location);
+        if (needsPlace && locationState != LocationState.FOUND) {
+            boolean retry = locationState == LocationState.PERMISSION_OFF || locationState == LocationState.UNAVAILABLE;
+            addCard(getString(tab == Tab.NEAREST ? R.string.tab_nearest : R.string.tab_cheapest),
+                    locationState == LocationState.FINDING ? getString(R.string.finding_location)
+                            : getString(R.string.list_needs_place), retry ? () -> currentLocation(true) : null);
+        } else {
+            String heading = getString(tabName(tab));
+            String filters = getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode)));
+            if (filter.active() > 0) filters = getString(R.string.filter_label_more, filters, filter.active());
+            String detail = needsPlace ? getString(R.string.list_within, String.format(appLocale(), "%.0f",
+                    tab == Tab.NEAREST ? NEAREST_KM : CHEAPEST_KM), place) + "\n" + filters : filters;
+            if (listAverage != null) detail += " · " + listAverage;
+            addCard(heading, detail, null);
+            if (listRows == null) {
+                addMuted(getString(R.string.list_loading));
+            } else if (listRows.isEmpty()) {
+                addMuted(getString(tab == Tab.FAVORITES ? R.string.favorites_empty : R.string.list_empty));
+            } else {
+                for (StationLists.Ranked row : listRows) content.addView(stationRow(row));
+            }
+        }
+        addMuted(dataText());
+    }
+
+    private void addMuted(String text) {
+        TextView line = new TextView(this, null, 0, R.style.FuelText_Body_Muted);
+        line.setText(text);
+        int padding = Math.round(8 * getResources().getDisplayMetrics().density);
+        line.setPadding(padding, padding, padding, padding * 2);
+        content.addView(line);
+    }
+
+    private static int tabName(Tab tab) {
+        return switch (tab) {
+            case MAP -> R.string.tab_map;
+            case NEAREST -> R.string.tab_nearest;
+            case CHEAPEST -> R.string.tab_cheapest;
+            case FAVORITES -> R.string.tab_favorites;
+        };
+    }
+
+    private View stationRow(StationLists.Ranked row) {
+        MapStation station = row.station();
+        View view = getLayoutInflater().inflate(R.layout.station_row, content, false);
         Locale locale = appLocale();
-        return getString(R.string.location_coordinates, String.format(locale, "%.4f", latitude),
-                String.format(locale, "%.4f", longitude));
+        ((TextView) view.findViewById(R.id.row_price)).setText(station.priced()
+                ? String.format(locale, "%.3f", station.price()) : "–");
+        ((TextView) view.findViewById(R.id.row_service)).setText(station.priced()
+                ? getString(station.self() ? R.string.fuel_self : R.string.fuel_attended) : "");
+        String brand = Brands.name(station.brand());
+        boolean favorite = Favorites.contains(this, station.id());
+        ((TextView) view.findViewById(R.id.row_brand)).setText((favorite ? "★ " : "")
+                + (brand != null ? brand : getString(R.string.brands_unbranded)));
+        ((TextView) view.findViewById(R.id.row_address)).setText(station.address() + ", " + station.municipality());
+        ((TextView) view.findViewById(R.id.row_distance)).setText(Double.isNaN(row.km()) ? "" : distance(row.km()));
+        view.setOnClickListener(clicked -> showDetails(row));
+        return view;
+    }
+
+    private String distance(double km) {
+        if (km < 1) return getString(R.string.distance_m, (int) Math.round(km * 1000 / 10) * 10);
+        return getString(R.string.distance_km, String.format(appLocale(), km < 10 ? "%.1f" : "%.0f", km));
+    }
+
+    /** Reads the open list again in the background: after a move, a new filter, new data or a new star. */
+    private void refreshList() {
+        if (tab == Tab.MAP) return;
+        int request = ++listGeneration;
+        Tab which = tab;
+        boolean located = locationState == LocationState.FOUND;
+        double lat = latitude;
+        double lon = longitude;
+        FuelType type = fuel;
+        FuelMode prices = mode;
+        MapFilter chosen = filter;
+        java.util.Set<Long> starred = Favorites.all(this);
+        StationDatabase db = StationDatabase.get(this);
+        Background.IO.execute(() -> {
+            List<StationLists.Ranked> rows;
+            String average = null;
+            if (which == Tab.FAVORITES) {
+                List<MapStation> stations = db.stationsWithIds(starred, type, prices);
+                if (located) {
+                    rows = StationLists.byDistance(stations, lat, lon);
+                } else {
+                    rows = new java.util.ArrayList<>();
+                    for (MapStation station : stations) rows.add(new StationLists.Ranked(station, Double.NaN));
+                }
+            } else if (!located) {
+                rows = List.of();
+            } else {
+                double km = which == Tab.NEAREST ? NEAREST_KM : CHEAPEST_KM;
+                double dLat = km / 111.2;
+                double dLon = dLat / Math.cos(Math.toRadians(lat));
+                List<MapStation> stations = db.stationsIn(lat - dLat, lon - dLon, lat + dLat, lon + dLon, type, prices);
+                java.util.Set<String> listed = new java.util.HashSet<>(db.mainBrands(StationMap.LISTED_BRAND_MINIMUM));
+                stations = chosen.keep(stations, listed, System.currentTimeMillis() / 1000);
+                double[] priced = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
+                PlausiblePrices believable = new PlausiblePrices(priced);
+                double mean = java.util.Arrays.stream(believable.filter(priced)).average().orElse(Double.NaN);
+                if (!Double.isNaN(mean)) average = getString(R.string.map_average, String.format(appLocale(), "%.3f", mean));
+                if (chosen.belowAverage()) stations = MapFilter.belowAverage(stations, believable::test);
+                rows = which == Tab.NEAREST ? StationLists.nearest(stations, lat, lon, km, LIST_SIZE)
+                        : StationLists.cheapest(stations, lat, lon, km, LIST_SIZE, believable::test);
+            }
+            List<StationLists.Ranked> result = rows;
+            String resultAverage = average;
+            runOnUiThread(() -> {
+                if (isDestroyed() || request != listGeneration) return;
+                listRows = result;
+                listAverage = resultAverage;
+                render();
+            });
+        });
+    }
+
+    /** A station's details: price, address, declared hours and services, directions, map and star. */
+    private void showDetails(StationLists.Ranked row) {
+        MapStation station = row.station();
+        String brand = Brands.name(station.brand());
+        String title = brand != null ? brand : getString(R.string.brands_unbranded);
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(padding, padding / 2, padding, 0);
+        detailLine(body, station.name(), R.style.FuelText_Subhead);
+        detailLine(body, station.address() + ", " + station.municipality(), R.style.FuelText_Subhead_Muted);
+        if (station.priced()) {
+            Locale locale = appLocale();
+            detailLine(body, getString(R.string.map_price_line, String.format(locale, "%.3f", station.price()),
+                    getString(station.self() ? R.string.fuel_self : R.string.fuel_attended)), R.style.FuelText_RowPrice);
+            detailLine(body, getString(R.string.map_reported, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                    .withLocale(locale).withZone(java.time.ZoneId.of("Europe/Rome"))
+                    .format(java.time.Instant.ofEpochSecond(station.reportedAt()))), R.style.FuelText_Body_Muted);
+        } else {
+            detailLine(body, getString(R.string.map_no_price), R.style.FuelText_Body_Muted);
+        }
+        if (!Double.isNaN(row.km())) detailLine(body, distance(row.km()), R.style.FuelText_Body_Muted);
+        TextView hours = detailLine(body, getString(R.string.list_loading), R.style.FuelText_Subhead);
+        hours.setText("…");
+        StationDatabase db = StationDatabase.get(this);
+        Background.IO.execute(() -> {
+            String text;
+            try {
+                OpeningHours declared = MimitHours.load(db, station.id());
+                java.time.ZonedDateTime now = HoursText.now();
+                StringBuilder lines = new StringBuilder(HoursText.status(this, declared.status(now)));
+                for (String line : new String[]{HoursText.today(this, declared, now), HoursText.services(this, declared),
+                        HoursText.phone(this, declared)}) {
+                    if (line != null) lines.append('\n').append(line);
+                }
+                text = lines.toString();
+            } catch (Exception error) {
+                android.util.Log.w("FuelHere", "Opening hours of " + station.id() + " failed: " + error);
+                text = getString(R.string.hours_unknown);
+            }
+            String result = text;
+            runOnUiThread(() -> hours.setText(result));
+        });
+        boolean favorite = Favorites.contains(this, station.id());
+        ScrollView scrolling = new ScrollView(this);
+        scrolling.addView(body);
+        new AlertDialog.Builder(this).setTitle(title).setView(scrolling)
+                .setPositiveButton(R.string.directions, (dialog, which) ->
+                        Directions.open(this, station.latitude(), station.longitude(), title + " " + station.name()))
+                .setNeutralButton(R.string.show_on_map, (dialog, which) -> {
+                    selectTab(Tab.MAP);
+                    stationMap.showStation(station.latitude(), station.longitude());
+                })
+                .setNegativeButton(favorite ? "★ " + getString(R.string.favorite_remove)
+                        : "☆ " + getString(R.string.favorite_add), (dialog, which) -> {
+                    Favorites.toggle(this, station.id());
+                    stationMap.reload();
+                    refreshList();
+                }).show();
+    }
+
+    private TextView detailLine(LinearLayout body, String text, int style) {
+        TextView line = new TextView(this, null, 0, style);
+        line.setText(text);
+        line.setPadding(0, 0, 0, Math.round(8 * getResources().getDisplayMetrics().density));
+        body.addView(line);
+        return line;
     }
 
     private Locale appLocale() {
