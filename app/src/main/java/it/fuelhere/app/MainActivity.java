@@ -37,6 +37,7 @@ import it.fuelhere.app.map.Brands;
 import it.fuelhere.app.map.PlausiblePrices;
 import it.fuelhere.app.providers.MimitHours;
 import it.fuelhere.app.ui.LivePriceText;
+import it.fuelhere.app.ui.HistorySheet;
 import it.fuelhere.app.ui.Sheet;
 import it.fuelhere.app.ui.FlowLayout;
 import it.fuelhere.app.ui.Directions;
@@ -576,7 +577,7 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    static int fuelName(FuelType type) {
+    public static int fuelName(FuelType type) {
         return switch (type) {
             case GASOLINE -> R.string.fuel_gasoline;
             case PREMIUM_GASOLINE -> R.string.fuel_premium_gasoline;
@@ -871,6 +872,8 @@ public final class MainActivity extends Activity {
 
     private void addLiveCheck(Sheet sheet, MapStation station, FuelType type, FuelMode service, Locale locale) {
         FlowLayout actions = sheet.chips();
+        sheet.chip(actions, getString(R.string.history), false, v ->
+                HistorySheet.show(this, station.id(), station.address(), type, service, getString(fuelName(type))));
         TextView message = detail(sheet.body(), "", R.style.FuelText_Body_Muted, 4);
         message.setVisibility(View.GONE);
         StationDatabase db = StationDatabase.get(this);

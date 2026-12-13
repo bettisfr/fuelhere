@@ -74,7 +74,7 @@ function element(tag, className, text) {
 // Groups are redrawn each time; station markers still in view are kept, so an open popup stays open
 // while the map moves. A tap on the map closes it.
 function showStations(data) {
-    priceTexts = {check: data.checkPrice, loading: data.checking};
+    priceTexts = {history: data.history, check: data.checkPrice, loading: data.checking};
     hideClosed = data.hideClosed;
     favoriteTexts = {on: data.favoriteOn, off: data.favoriteOff};
     groups.clearLayers();
@@ -194,7 +194,12 @@ function popup(station) {
             status.textContent = priceTexts.loading;
             FuelHere.checkPrice(station.id, station.dailyReported, pin.check.token, station.selection);
         });
-        box.append(check, status);
+        const history = element('button', 'button outlined', priceTexts.history);
+        history.addEventListener('click', event => {
+            event.stopPropagation();
+            FuelHere.history(station.id, station.address);
+        });
+        box.append(check, status, history);
     }
     if (station.open) {
         const hours = element('div', 'popup-hours');

@@ -6,6 +6,8 @@ Version 0.1.1 is in development. The Italian map, station details, favorites and
 
 From a map popup or a station in a list, tap **Check price on MIMIT** to compare the daily price with the latest applicable offer for the selected fuel and service. Portal responses are reused for five minutes. The map and rankings keep using daily data.
 
+Open **Price history** from the map popup or station sheet to compare 7, 30, 90 or 365 days. FuelHere saves daily MIMIT snapshots for stations whose history you open, whenever the app imports prices. Select a completed quarter to load earlier data from the [MIMIT archive](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-archivio-prezzi). Each national archive is about 50 MB and is cached on the device. Only the selected station’s prices are imported. Missing days stay blank. The percentage compares the means of available days in consecutive periods of equal length.
+
 ## Download
 
 Download the signed [FuelHere APK](https://github.com/bettisfr/fuelhere/releases/latest/download/FuelHere.apk) from GitHub Releases. Android asks you to confirm the installation and later updates. FuelHere checks for a new release when opened, at most once a day.

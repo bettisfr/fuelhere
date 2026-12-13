@@ -1,6 +1,6 @@
 # Prezzi carburanti: studio di fattibilità e piano operativo
 
-Stato: versione 0.1.0 contrassegnata in Git, 0.1.1 in sviluppo. Sono disponibili mappa, dati giornalieri MIMIT, liste, dettagli, orari, preferiti e filtri. La scheda del distributore permette di verificare il prezzo sul portale MIMIT con cache di cinque minuti. Restano da implementare prezzi live per area, storico, avvisi, calcolo del risparmio e copertura europea.
+Stato: versione 0.1.0 contrassegnata in Git, 0.1.1 in sviluppo. Sono disponibili mappa, dati giornalieri MIMIT, liste, dettagli, orari, preferiti e filtri. La scheda del distributore permette di verificare il prezzo sul portale MIMIT con cache di cinque minuti. Lo storico per stazione comprende estrazioni locali e import trimestrali MIMIT su richiesta. Restano da implementare prezzi live per area, avvisi, calcolo del risparmio e copertura europea.
 
 La 0.1.1 verifica le colonne dei CSV e il numero di record distinti prima di confermare ogni tabella. Le soglie iniziali per i file nazionali sono 15 000 impianti e 30 000 prezzi. Un calo superiore al 10% rispetto ai dati locali annulla la transazione della tabella interessata. Se la copertura nazionale cambia, rivalutare queste soglie.
 
@@ -25,7 +25,7 @@ Nome provvisorio: **FuelHere** (`it.fuelhere.app`). Repository: `fuelhere`. Si p
 | --- | --- | --- | --- |
 | `mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv` | Anagrafica di circa 23 000 impianti attivi: `idImpianto, Gestore, Bandiera, Tipo Impianto (Stradale/Autostradale), Nome, Indirizzo, Comune, Provincia, Latitudine, Longitudine` | 200, 3,6 MB | CSV separato da `\|`. La prima riga è `Estrazione del AAAA-MM-GG`. Alcuni campi contengono tabulazioni e spazi sporchi |
 | `mimit.gov.it/images/exportCSV/prezzo_alle_8.csv` | Prezzi in vigore alle 8:00: `idImpianto, descCarburante, prezzo, isSelf, dtComu` | 200, 3,9 MB | Aggiornato una volta al giorno. `dtComu` è la data dell'ultima comunicazione del gestore e indica quanto è vecchio il prezzo |
-| Archivio storico MIMIT (open data, file giornalieri per anno) | Serie storiche dei prezzi per impianto | Da verificare | Utile per i grafici di tendenza |
+| Archivio storico MIMIT (open data, file giornalieri per trimestre) | Serie storiche dei prezzi per impianto | Verificato sul terzo trimestre 2026 | Import su richiesta |
 | Prezzi medi settimanali e regionali MIMIT | Medie nazionali e regionali per prodotto | Da verificare | Per confrontare un prezzo con la media |
 | **API del sito ufficiale** `carburanti.mise.gov.it/ospzApi/search/zone` (POST `{"points":[{"lat","lng"}],"radius":km}`) | Impianti in un raggio, con prezzi **in tempo reale**, marchio, `insertDate` e distanza | 200, JSON corretto | Non documentata: è il backend del sito Osservaprezzi. Va usata con parsimonia, solo per l'area visibile o per una singola stazione, mai per scaricare tutta l'Italia |
 

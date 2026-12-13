@@ -41,7 +41,8 @@ public final class MimitRefresh {
             boolean stations = download(db, "stations", MimitCsv.STATIONS, (reader, extraction) ->
                     db.replaceStations(sink -> extraction[0] = MimitCsv.readStations(reader, sink::station)));
             boolean prices = download(db, "prices", MimitCsv.PRICES, (reader, extraction) ->
-                    db.replacePrices(sink -> extraction[0] = MimitCsv.readPrices(reader, sink::price)));
+                    db.replacePrices(sink -> extraction[0] = MimitCsv.readPrices(reader, sink::price),
+                            () -> extraction[0].toString()));
             db.setMeta("checked_at", Long.toString(now));
             if (stations || prices) {
                 android.util.Log.i("FuelHere", "MIMIT import took "

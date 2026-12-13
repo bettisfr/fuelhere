@@ -125,4 +125,18 @@
     <string name="live_loading">Checking price…</string>
     <string name="live_unavailable">Live price unavailable. Daily data unchanged.</string>
     <string name="live_result">MIMIT · %1$.3f %2$s · %3$s · Reported %4$s</string>
+    <string name="history">Price history</string>
+    <string name="history_days">%1$dd</string>
+    <string name="history_best">Lowest</string>
+    <string name="history_note">MIMIT · Daily data saved from now on when the app updates. Gaps indicate missing days.</string>
+    <string name="history_archive">MIMIT quarterly archives</string>
+    <string name="history_size">Tap to download about 50 MB per quarter. Older quarters support annual comparisons.</string>
+    <string name="history_quarter">Q%1$d %2$d</string>
+    <string name="history_empty">No prices for this period and service.</string>
+    <string name="history_summary">%1$d/%2$d days · %6$s\nMin %3$.3f   Avg %4$.3f   Max %5$.3f</string>
+    <string name="history_change">\nAverage %1$+.2f%% vs previous period (%2$d/%3$d days)</string>
+    <string name="history_no_comparison">\nNo data for the previous period</string>
+    <string name="history_loading">Loading %1$s…</string>
+    <string name="history_failed">Archive unavailable. Check your connection or try again later.</string>
+    <string name="history_loaded">%1$s · %2$d days for this fuel. Other downloads ≈ 50 MB each.</string>
 </resources>

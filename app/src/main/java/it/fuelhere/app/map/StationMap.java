@@ -238,6 +238,13 @@ public final class StationMap {
             return favorite;
         }
 
+        @JavascriptInterface public void history(long id, String address) {
+            activity.runOnUiThread(() -> {
+                if (!activity.isDestroyed()) it.fuelhere.app.ui.HistorySheet.show(activity, id, address, fuel, mode,
+                        activity.getString(it.fuelhere.app.MainActivity.fuelName(fuel)));
+            });
+        }
+
         @JavascriptInterface public void checkPrice(long id, long dailyReported, int token, String selection) {
             FuelType type = fuel;
             FuelMode service = mode;
@@ -432,6 +439,7 @@ public final class StationMap {
                 clusters.put(item);
             }
             return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
+                    .put("history", activity.getString(R.string.history))
                     .put("checkPrice", activity.getString(R.string.live_check))
                     .put("checking", activity.getString(R.string.live_loading))
                     .put("hideClosed", chosen.hideClosed())

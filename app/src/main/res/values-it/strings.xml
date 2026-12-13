@@ -115,4 +115,18 @@
     <string name="live_loading">Verifica in corso…</string>
     <string name="live_unavailable">Prezzo live non disponibile. Resta il dato giornaliero.</string>
     <string name="live_result">MIMIT · %1$.3f %2$s · %3$s · Comunicato il %4$s</string>
+    <string name="history">Storico prezzi</string>
+    <string name="history_days">%1$dg</string>
+    <string name="history_best">Minore</string>
+    <string name="history_note">MIMIT · Da ora i prezzi giornalieri vengono salvati quando l’app si aggiorna. Le interruzioni indicano giorni mancanti.</string>
+    <string name="history_archive">Archivi trimestrali MIMIT</string>
+    <string name="history_size">Tocca per scaricare circa 50 MB per trimestre. I trimestri più vecchi servono al confronto annuale.</string>
+    <string name="history_quarter">T%1$d %2$d</string>
+    <string name="history_empty">Nessun prezzo per questo periodo e servizio.</string>
+    <string name="history_summary">%1$d/%2$d giorni · %6$s\nMin %3$.3f   Media %4$.3f   Max %5$.3f</string>
+    <string name="history_change">\nMedia %1$+.2f%% sul periodo precedente (%2$d/%3$d giorni)</string>
+    <string name="history_no_comparison">\nDati del periodo precedente assenti</string>
+    <string name="history_loading">Caricamento %1$s…</string>
+    <string name="history_failed">Archivio non disponibile. Controlla la rete o riprova più tardi.</string>
+    <string name="history_loaded">%1$s · %2$d giorni per questo carburante. Altri download ≈ 50 MB ciascuno.</string>
 </resources>

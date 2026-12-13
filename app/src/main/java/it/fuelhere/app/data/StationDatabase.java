@@ -16,7 +16,7 @@ import java.util.Set;
 /** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
 public final class StationDatabase extends SQLiteOpenHelper {
     private static final String NAME = "stations.db";
-    private static final int VERSION = 3;
+    private static final int VERSION = 5;
 
     /** Fills a table inside an open transaction; an exception rolls the whole import back. */
     public interface Import {
@@ -52,14 +52,77 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 + " PRIMARY KEY (station_id, label, self))");
         db.execSQL("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)");
         createHours(db);
+        createHistory(db);
+    }
+
+    private static void createHistory(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE tracked (id INTEGER PRIMARY KEY)");
+        db.execSQL("CREATE TABLE history (id INTEGER, day INTEGER, type TEXT, self INTEGER, price REAL,"
+                + " PRIMARY KEY(id,day,type,self)) WITHOUT ROWID");
+    }
+
+    private static void snapshot(SQLiteDatabase db, String date) {
+        if (date == null) return;
+        long day = java.time.LocalDate.parse(date).toEpochDay();
+        db.execSQL("INSERT OR REPLACE INTO history SELECT station_id, ?, type, self, MIN(price)"
+                + " FROM price WHERE station_id IN (SELECT id FROM tracked) GROUP BY station_id,type,self",
+                new Object[]{day});
+        db.execSQL("DELETE FROM history WHERE day < ?", new Object[]{day - 730});
+    }
+
+    public void track(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("INSERT OR IGNORE INTO tracked VALUES(?)", new Object[]{id});
+            snapshot(db, meta("prices_extraction"));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void importHistory(long id, java.util.Map<Long,List<FuelPrice>> days) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try (SQLiteStatement put = db.compileStatement("INSERT OR REPLACE INTO history VALUES(?,?,?,?,?)")) {
+            for (var entry : days.entrySet()) {
+                for (FuelPrice p : entry.getValue()) {
+                    put.bindLong(1, id);
+                    put.bindLong(2, entry.getKey());
+                    put.bindString(3, p.type().name());
+                    put.bindLong(4, p.self() ? 1 : 0);
+                    put.bindDouble(5, p.price());
+                    put.executeInsert();
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public java.util.TreeMap<Long,Double> history(long id, FuelType type, FuelMode mode) {
+        var result = new java.util.TreeMap<Long,Double>();
+        String service = mode == FuelMode.LOWEST ? "" : mode == FuelMode.SELF ? " AND self=1" : " AND self=0";
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT day,MIN(price) FROM history WHERE id=? AND type=?"
+                + service + " GROUP BY day", new String[]{Long.toString(id), type.name()})) {
+            while (rows.moveToNext()) result.put(rows.getLong(0), rows.getDouble(1));
+        }
+        return result;
     }
 
     /** Station records fetched one by one from the MIMIT portal, for their opening hours. */
     private static void createHours(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE hours (station_id INTEGER PRIMARY KEY, fetched INTEGER NOT NULL, body TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS hours (station_id INTEGER PRIMARY KEY, fetched INTEGER NOT NULL, body TEXT NOT NULL)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion >= 3) {
+            if (oldVersion == 3) createHistory(db);
+            createHours(db);
+            return;
+        }
         db.execSQL("DROP TABLE IF EXISTS hours");
         db.execSQL("DROP TABLE IF EXISTS station");
         db.execSQL("DROP TABLE IF EXISTS price");
@@ -111,7 +174,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
      * Replaces every price with those {@code source} passes. Prices of unknown stations are skipped, and when a
      * file lists the same product twice the most recently reported price wins.
      */
-    public int replacePrices(Import source) throws IOException {
+    public int replacePrices(Import source, java.util.function.Supplier<String> extraction) throws IOException {
         SQLiteDatabase db = getWritableDatabase();
         Set<Long> stations = stationIds(db);
         int[] count = {0};
@@ -137,6 +200,9 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 }
             });
             ImportGuard.validate("price", previous, count(db, "price"));
+            String date = extraction.get();
+            setMeta("prices_extraction", date);
+            snapshot(db, date);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
