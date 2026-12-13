@@ -37,7 +37,15 @@
     <string name="map_price_line">%1$s €/l · %2$s</string>
     <string name="map_reported">Reported on %1$s</string>
     <string name="map_no_price">No price for this fuel</string>
-    <string name="brand_unbranded">Unbranded</string>
+    <string name="brand_unbranded">No brand</string>
+    <string name="hours_open">Open now</string>
+    <string name="hours_closed">Closed now</string>
+    <string name="hours_unknown">Opening hours not declared</string>
+    <string name="hours_today">Today: %1$s</string>
+    <string name="hours_all_day">open 24 hours</string>
+    <string name="hours_closed_day">closed</string>
+    <string name="hours_services">Services: %1$s</string>
+    <string name="hours_phone">Phone %1$s</string>
     <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_title">MIMIT data</string>

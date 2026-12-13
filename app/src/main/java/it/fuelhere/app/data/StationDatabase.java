@@ -16,7 +16,7 @@ import java.util.Set;
 /** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
 public final class StationDatabase extends SQLiteOpenHelper {
     private static final String NAME = "stations.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     /** Fills a table inside an open transaction; an exception rolls the whole import back. */
     public interface Import {
@@ -51,9 +51,20 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 + " self INTEGER NOT NULL, price REAL NOT NULL, reported_at INTEGER NOT NULL,"
                 + " PRIMARY KEY (station_id, label, self))");
         db.execSQL("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)");
+        createHours(db);
+    }
+
+    /** Station records fetched one by one from the MIMIT portal, for their opening hours. */
+    private static void createHours(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE hours (station_id INTEGER PRIMARY KEY, fetched INTEGER NOT NULL, body TEXT NOT NULL)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 1 && newVersion == 2) {
+            createHours(db);
+            return;
+        }
+        db.execSQL("DROP TABLE IF EXISTS hours");
         db.execSQL("DROP TABLE IF EXISTS station");
         db.execSQL("DROP TABLE IF EXISTS price");
         db.execSQL("DROP TABLE IF EXISTS meta");
@@ -184,6 +195,30 @@ public final class StationDatabase extends SQLiteOpenHelper {
         try (Cursor rows = db.rawQuery("SELECT COUNT(*) FROM " + table, null)) {
             return rows.moveToFirst() ? rows.getInt(0) : 0;
         }
+    }
+
+    /** A station record and when it was fetched, in epoch seconds. */
+    public record StoredHours(long fetched, String body) {}
+
+    /** The stored records of the stations in {@code ids}. */
+    public java.util.Map<Long, StoredHours> hours(java.util.Collection<Long> ids) {
+        java.util.Map<Long, StoredHours> found = new java.util.HashMap<>();
+        if (ids.isEmpty()) return found;
+        StringBuilder list = new StringBuilder();
+        for (long id : ids) list.append(list.length() == 0 ? "" : ",").append(id);
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT station_id, fetched, body FROM hours"
+                + " WHERE station_id IN (" + list + ")", null)) {
+            while (rows.moveToNext()) found.put(rows.getLong(0), new StoredHours(rows.getLong(1), rows.getString(2)));
+        }
+        return found;
+    }
+
+    public void putHours(long stationId, long fetched, String body) {
+        ContentValues row = new ContentValues();
+        row.put("station_id", stationId);
+        row.put("fetched", fetched);
+        row.put("body", body);
+        getWritableDatabase().insertWithOnConflict("hours", null, row, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     public String meta(String key) {

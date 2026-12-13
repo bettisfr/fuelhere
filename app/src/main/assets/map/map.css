@@ -42,6 +42,13 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
   border-top:7px solid #fff; margin-top:-1px; }
 .dark .pin .tip { border-top-color:#cfe3df; }
 .pin.motorway .box { border-style:dashed; }
+/* Open or closed now, as the operator declared; grey when the hours are not declared. */
+.pin .led { position:absolute; top:-4px; right:-4px; width:11px; height:11px; border-radius:50%;
+  border:2px solid #fff; box-sizing:border-box; }
+.dark .pin .led { border-color:#cfe3df; }
+.led.open { background:#22c55e; box-shadow:0 0 5px #22c55eaa; }
+.led.closed { background:#ef4444; }
+.led.unknown { background:#9aa5a3; }
 .pin .value.band0 { background:var(--band0); } .pin .value.band1 { background:var(--band1); }
 .pin .value.band2 { background:var(--band2); } .pin .value.band3 { background:var(--band3); }
 .pin .value.band4 { background:var(--band4); }
@@ -64,3 +71,6 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .popup-title { font-weight:700; font-size:14px; }
 .popup-muted { color:var(--muted); }
 .popup-price { font-weight:700; font-size:16px; margin-top:4px; }
+.popup-hours { margin-top:6px; padding-top:6px; border-top:1px solid var(--muted); }
+.popup-status { font-weight:700; }
+.popup-status.open { color:#22a55a; } .popup-status.closed { color:#e04040; } .popup-status.unknown { color:var(--muted); }

@@ -56,11 +56,17 @@
     <style name="FuelText.Button.Header">
         <item name="android:textSize">@dimen/fuel_text_header</item>
         <item name="android:fontFamily">@font/roboto_medium</item>
-        <item name="android:textColor">@color/fuel_text</item>
+        <item name="android:textColor">@color/fuel_accent</item>
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
         <item name="android:gravity">center_vertical|start</item>
-        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+        <item name="android:drawableStart">@drawable/ic_current_location</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:background">@drawable/fuel_place_header</item>
     </style>
 
     <style name="FuelText.DetailBack">

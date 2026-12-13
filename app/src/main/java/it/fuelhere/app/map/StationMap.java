@@ -15,7 +15,14 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -28,8 +35,10 @@ import it.fuelhere.app.R;
 import it.fuelhere.app.data.FuelMode;
 import it.fuelhere.app.data.FuelType;
 import it.fuelhere.app.data.MapStation;
+import it.fuelhere.app.data.OpeningHours;
 import it.fuelhere.app.data.StationDatabase;
 import it.fuelhere.app.net.Background;
+import it.fuelhere.app.providers.MimitHours;
 
 /**
  * The Leaflet station map in a WebView. The page reports the visible area through the FuelHere bridge;
@@ -41,12 +50,19 @@ public final class StationMap {
     private static final double[] ITALY = {42.4, 12.6};
     private static final double ITALY_ZOOM = 5.5;
     private static final double LOCAL_ZOOM = 13;
+    private static final ZoneId ITALIAN_TIME = ZoneId.of("Europe/Rome");
+    /** Opening hours are asked for only close to the ground, for at most this many stations in view. */
+    private static final double HOURS_ZOOM = 13;
+    private static final int HOURS_LIMIT = 40;
 
     private final Activity activity;
     private final WebView web;
     private final StationDatabase db;
     private final AtomicInteger generation = new AtomicInteger();
     private final Locale locale;
+    private final ExecutorService hoursPool = Executors.newFixedThreadPool(3);
+    private final Set<Long> hoursPending = ConcurrentHashMap.newKeySet();
+    private final Set<Long> hoursFailed = ConcurrentHashMap.newKeySet();
     private volatile FuelType fuel;
     private volatile FuelMode mode;
     private volatile double[] viewport;
@@ -152,6 +168,7 @@ public final class StationMap {
 
     public void destroy() {
         generation.incrementAndGet();
+        hoursPool.shutdownNow();
         web.destroy();
     }
 
@@ -174,26 +191,130 @@ public final class StationMap {
             double lonMargin = (area[3] - area[1]) * 0.15;
             List<MapStation> stations = db.stationsIn(area[0] - latMargin, area[1] - lonMargin,
                     area[2] + latMargin, area[3] + lonMargin, type, prices);
-            String data = json(stations, area[4]);
+            Payload data = json(stations, area[4]);
             activity.runOnUiThread(() -> {
                 if (request == generation.get() && !activity.isDestroyed()) {
-                    web.evaluateJavascript("showStations(" + data + ")", null);
+                    web.evaluateJavascript("showStations(" + data.json() + ")", null);
                 }
             });
+            fetchHours(data.missingHours(), request);
         });
     }
 
-    private String json(List<MapStation> stations, double zoom) {
+    /** What the page draws, and the stations in it whose opening hours should be fetched. */
+    private record Payload(String json, List<Long> missingHours) {}
+
+    /** Fetches the records of {@code ids} from the portal a few at a time, updating each marker as it arrives. */
+    private void fetchHours(List<Long> ids, int request) {
+        for (long id : ids) {
+            if (!hoursPending.add(id)) continue;
+            try {
+                hoursPool.execute(() -> {
+                    try {
+                        // The view moved on: its own query asks for what it still needs.
+                        if (request != generation.get()) return;
+                        String body = MimitHours.fetch(id);
+                        OpeningHours hours = OpeningHours.parse(body);
+                        db.putHours(id, System.currentTimeMillis() / 1000, body);
+                        String update = safe(hoursJson(hours).put("id", id).toString());
+                        activity.runOnUiThread(() -> {
+                            if (!activity.isDestroyed()) web.evaluateJavascript("updateHours(" + update + ")", null);
+                        });
+                    } catch (Exception error) {
+                        android.util.Log.w("FuelHere", "Opening hours of " + id + " failed: " + error);
+                        hoursFailed.add(id);
+                    } finally {
+                        hoursPending.remove(id);
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException closed) {
+                hoursPending.remove(id);
+                return;
+            }
+        }
+    }
+
+    /** The marker light and popup lines for a station's declared hours, right now in Italy. */
+    private JSONObject hoursJson(OpeningHours hours) throws JSONException {
+        ZonedDateTime now = ZonedDateTime.now(ITALIAN_TIME);
+        JSONObject item = new JSONObject();
+        OpeningHours.Status status = hours.status(now);
+        item.put("open", status.name().toLowerCase(Locale.ROOT));
+        item.put("openText", activity.getString(switch (status) {
+            case OPEN -> R.string.hours_open;
+            case CLOSED -> R.string.hours_closed;
+            case UNKNOWN -> R.string.hours_unknown;
+        }));
+        OpeningHours.Day today = hours.day(now);
+        String todayText = switch (today.kind()) {
+            case ALL_DAY -> activity.getString(R.string.hours_all_day);
+            case CLOSED -> activity.getString(R.string.hours_closed_day);
+            case HOURS -> ranges(today.ranges());
+            case UNKNOWN -> null;
+        };
+        if (todayText != null) item.put("hoursToday", activity.getString(R.string.hours_today, todayText));
+        if (!hours.services().isEmpty()) {
+            item.put("services", activity.getString(R.string.hours_services, String.join(", ", hours.services())));
+        }
+        if (hours.phone() != null) item.put("phone", activity.getString(R.string.hours_phone, hours.phone()));
+        return item;
+    }
+
+    private static String ranges(List<int[]> ranges) {
+        StringBuilder text = new StringBuilder();
+        for (int[] range : ranges) {
+            if (text.length() > 0) text.append(", ");
+            text.append(clock(range[0])).append('–').append(clock(range[1]));
+        }
+        return text.toString();
+    }
+
+    private static String clock(int minutes) {
+        return String.format(Locale.ROOT, "%02d:%02d", minutes / 60 % 24, minutes % 60);
+    }
+
+    /** JSON allows U+2028 and U+2029 inside strings; older JavaScript does not. */
+    private static String safe(String json) {
+        return json.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+    }
+
+    private Payload json(List<MapStation> stations, double zoom) {
         double[] prices = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
         PlausiblePrices plausible = new PlausiblePrices(prices);
         PriceBands bands = new PriceBands(plausible.filter(prices));
         MapClusters.Result result = MapClusters.build(stations, zoom, plausible::test);
         DateTimeFormatter day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                 .withZone(ZoneId.of("Europe/Rome"));
+        boolean withHours = zoom >= HOURS_ZOOM && result.singles().size() <= HOURS_LIMIT;
+        Map<Long, StationDatabase.StoredHours> stored = Map.of();
+        if (withHours) {
+            List<Long> ids = new ArrayList<>();
+            for (MapStation station : result.singles()) ids.add(station.id());
+            stored = db.hours(ids);
+        }
+        long now = System.currentTimeMillis() / 1000;
+        List<Long> missing = new ArrayList<>();
         try {
             JSONArray singles = new JSONArray();
             for (MapStation station : result.singles()) {
                 JSONObject item = new JSONObject();
+                item.put("id", station.id());
+                if (withHours) {
+                    StationDatabase.StoredHours hours = stored.get(station.id());
+                    if (hours != null) {
+                        try {
+                            JSONObject declared = hoursJson(OpeningHours.parse(hours.body()));
+                            for (java.util.Iterator<String> keys = declared.keys(); keys.hasNext(); ) {
+                                String key = keys.next();
+                                item.put(key, declared.get(key));
+                            }
+                        } catch (JSONException broken) {
+                            hours = null;
+                        }
+                    }
+                    boolean stale = hours == null || now - hours.fetched() > MimitHours.FRESH_SECONDS;
+                    if (stale && !hoursFailed.contains(station.id())) missing.add(station.id());
+                }
                 item.put("lat", station.latitude());
                 item.put("lng", station.longitude());
                 Brands.Brand brand = Brands.of(station.brand());
@@ -225,9 +346,8 @@ public final class StationMap {
                 item.put("band", bands.band(cluster.lowest()));
                 clusters.put(item);
             }
-            // JSON allows U+2028 and U+2029 inside strings; older JavaScript does not.
-            return new JSONObject().put("stations", singles).put("clusters", clusters).toString()
-                    .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+            return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters).toString()),
+                    missing);
         } catch (JSONException error) {
             throw new IllegalStateException(error);
         }

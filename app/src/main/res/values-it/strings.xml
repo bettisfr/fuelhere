@@ -36,7 +36,15 @@
     <string name="map_price_line">%1$s €/l · %2$s</string>
     <string name="map_reported">Comunicato il %1$s</string>
     <string name="map_no_price">Nessun prezzo per questo carburante</string>
-    <string name="brand_unbranded">Pompa bianca</string>
+    <string name="brand_unbranded">Bianca</string>
+    <string name="hours_open">Aperto ora</string>
+    <string name="hours_closed">Chiuso ora</string>
+    <string name="hours_unknown">Orari non comunicati</string>
+    <string name="hours_today">Oggi: %1$s</string>
+    <string name="hours_all_day">aperto 24 ore</string>
+    <string name="hours_closed_day">chiuso</string>
+    <string name="hours_services">Servizi: %1$s</string>
+    <string name="hours_phone">Tel. %1$s</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>
