@@ -63,9 +63,23 @@ public final class StationMap {
     private final StationDatabase db;
     private final AtomicInteger generation = new AtomicInteger();
     private final Locale locale;
-    private final ExecutorService hoursPool = Executors.newFixedThreadPool(3);
+    /**
+     * The portal turns away requests that come too close together (429, or 404 from a phone), so records are
+     * fetched one at a time with a pause between them, and a refused one is asked again a little later.
+     */
+    private final ExecutorService hoursPool = Executors.newSingleThreadExecutor();
+    private static final long HOURS_GAP_MS = 250;
+    private static final long HOURS_BACKOFF_MS = 3_000;
+    private static final long HOURS_RETRY_MS = 20_000;
     private final Set<Long> hoursPending = ConcurrentHashMap.newKeySet();
-    private final Set<Long> hoursFailed = ConcurrentHashMap.newKeySet();
+    /** When each refused station may be asked again, in milliseconds since the epoch. */
+    private final java.util.Map<Long, Long> hoursRetryAt = new ConcurrentHashMap<>();
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable retryHours = () -> {
+        retryScheduled = false;
+        reload();
+    };
+    private boolean retryScheduled;
     private volatile FuelType fuel;
     private volatile FuelMode mode;
     private volatile MapFilter filter;
@@ -205,6 +219,7 @@ public final class StationMap {
 
     public void destroy() {
         generation.incrementAndGet();
+        main.removeCallbacks(retryHours);
         hoursPool.shutdownNow();
         web.destroy();
     }
@@ -255,6 +270,13 @@ public final class StationMap {
         });
     }
 
+    /** Draws the view again once refused stations may be asked again, so their lights fill in by themselves. */
+    private void scheduleRetry() {
+        if (retryScheduled || activity.isDestroyed()) return;
+        retryScheduled = true;
+        main.postDelayed(retryHours, HOURS_RETRY_MS + 500);
+    }
+
     /** What the page draws, and the stations in it whose opening hours should be fetched. */
     private record Payload(String json, List<Long> missingHours, String average) {}
 
@@ -270,13 +292,23 @@ public final class StationMap {
                         String body = MimitHours.fetch(id);
                         OpeningHours hours = OpeningHours.parse(body);
                         db.putHours(id, System.currentTimeMillis() / 1000, body);
+                        hoursRetryAt.remove(id);
                         String update = safe(hoursJson(hours).put("id", id).toString());
                         activity.runOnUiThread(() -> {
                             if (!activity.isDestroyed()) web.evaluateJavascript("updateHours(" + update + ")", null);
                         });
+                        Thread.sleep(HOURS_GAP_MS);
+                    } catch (InterruptedException stopped) {
+                        Thread.currentThread().interrupt();
                     } catch (Exception error) {
                         android.util.Log.w("FuelHere", "Opening hours of " + id + " failed: " + error);
-                        hoursFailed.add(id);
+                        hoursRetryAt.put(id, System.currentTimeMillis() + HOURS_RETRY_MS);
+                        activity.runOnUiThread(this::scheduleRetry);
+                        try {
+                            Thread.sleep(HOURS_BACKOFF_MS);
+                        } catch (InterruptedException stopped) {
+                            Thread.currentThread().interrupt();
+                        }
                     } finally {
                         hoursPending.remove(id);
                     }
@@ -348,7 +380,8 @@ public final class StationMap {
                         }
                     }
                     boolean stale = hours == null || now - hours.fetched() > MimitHours.FRESH_SECONDS;
-                    if (stale && !hoursFailed.contains(station.id())) missing.add(station.id());
+                    Long retryAt = hoursRetryAt.get(station.id());
+                    if (stale && (retryAt == null || retryAt <= System.currentTimeMillis())) missing.add(station.id());
                 }
                 item.put("lat", station.latitude());
                 item.put("lng", station.longitude());
