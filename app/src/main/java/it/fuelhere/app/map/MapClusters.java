@@ -13,14 +13,17 @@ import it.fuelhere.app.data.MapStation;
  * are grouped, and close up every station gets its own label.
  */
 public final class MapClusters {
-    /** Up to this many stations in view are all shown one by one. */
-    public static final int SINGLES = 120;
+    /** Up to this many stations in view, only those whose labels would cover each other are grouped. */
+    public static final int SINGLES = 400;
     /** The side of a grouping cell, in screen pixels at the map's zoom. */
     static final double CELL_PIXELS = 110;
-    /** Two price labels closer than this, in screen pixels, would overlap. */
-    static final double LABEL_WIDTH = 66, LABEL_HEIGHT = 46;
+    /**
+     * Two price labels closer than this, in screen pixels, would cover each other badly; a label is about 64 by
+     * 40, so labels that only touch or overlap a little stay apart.
+     */
+    static final double LABEL_WIDTH = 44, LABEL_HEIGHT = 28;
     /** From this zoom on every station is drawn one by one. */
-    public static final double ALL_SINGLES_ZOOM = 17;
+    public static final double ALL_SINGLES_ZOOM = 16;
 
     public record Cluster(double latitude, double longitude, int count, double lowest) {}
 
