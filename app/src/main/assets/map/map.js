@@ -4,6 +4,7 @@
 // FuelHere bridge and draws the stations or groups of stations it gets back.
 let map;
 let stations;
+let groups;
 let here;
 // The markers drawn one by one, by station id, so their opening hours can be filled in as they arrive.
 let pins = new Map();
@@ -19,6 +20,7 @@ function initialize(options) {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ' + options.dataCredit,
         referrerPolicy: 'strict-origin-when-cross-origin',
     }).addTo(map);
+    groups = L.layerGroup().addTo(map);
     stations = L.layerGroup().addTo(map);
     if (options.location) setLocation(options.location[0], options.location[1], false);
     map.on('moveend', report);
@@ -47,9 +49,10 @@ function element(tag, className, text) {
     return node;
 }
 
+// Groups are redrawn each time; station markers still in view are kept, so an open popup stays open
+// while the map moves. A tap on the map closes it.
 function showStations(data) {
-    stations.clearLayers();
-    pins = new Map();
+    groups.clearLayers();
     for (const group of data.clusters) {
         const size = group.count >= 1000 ? 50 : group.count >= 100 ? 46 : 40;
         const html = element('div');
@@ -57,14 +60,54 @@ function showStations(data) {
         if (group.price) html.append(element('span', null, group.price));
         const icon = L.divIcon({className: 'cluster' + (group.band >= 0 ? ' band' + group.band : ''),
             html, iconSize: [size, size]});
-        L.marker([group.lat, group.lng], {icon, keyboard: false}).addTo(stations)
+        L.marker([group.lat, group.lng], {icon, keyboard: false}).addTo(groups)
             .on('click', () => map.setView([group.lat, group.lng], Math.min(map.getZoom() + 2, 17)));
     }
+    const next = new Map();
     for (const station of data.stations) {
-        const marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name})
-            .addTo(stations).bindPopup(() => popup(station), {maxWidth: 260, offset: [0, -42]});
-        pins.set(station.id, {station, marker});
+        const known = pins.get(station.id);
+        if (known) {
+            // Hours fetched since the last drawing are kept until the stored ones come with the data.
+            if (!station.open && known.station.open) copyHours(known.station, station);
+            const changed = JSON.stringify(known.station) !== JSON.stringify(station);
+            known.station = station;
+            if (changed) {
+                known.marker.setIcon(pinIcon(station));
+                if (known.marker.isPopupOpen()) known.marker.setPopupContent(popup(station));
+            }
+            next.set(station.id, known);
+        } else {
+            const pin = {station};
+            pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name})
+                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -42]});
+            next.set(station.id, pin);
+        }
     }
+    const shown = new Set(data.stations.map(station => station.id));
+    for (const [id, pin] of pins) {
+        if (next.has(id)) continue;
+        if (pin.marker.isPopupOpen()) {
+            // Out of the data but still being read: keep it until its popup closes.
+            next.set(id, pin);
+            pin.marker.once('popupclose', () => {
+                if (pins.get(id) === pin && !lastShown.has(id)) {
+                    stations.removeLayer(pin.marker);
+                    pins.delete(id);
+                }
+            });
+        } else {
+            stations.removeLayer(pin.marker);
+        }
+    }
+    pins = next;
+    lastShown = shown;
+}
+
+const HOURS_KEYS = ['open', 'openText', 'hoursToday', 'services', 'phone'];
+let lastShown = new Set();
+
+function copyHours(from, to) {
+    for (const key of HOURS_KEYS) if (from[key] != null) to[key] = from[key];
 }
 
 // Price above, brand below, and a tip at the station: the marker is anchored at the tip.
