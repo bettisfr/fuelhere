@@ -8,14 +8,19 @@ import java.util.Map;
 import it.fuelhere.app.data.MapStation;
 
 /**
- * Keeps the map readable: with few stations in view each one gets its price label; with many, stations
- * closer than a cell of the screen are drawn as one group with their number and lowest price.
+ * Keeps the map readable: with many stations in view, stations closer than a cell of the screen are drawn as
+ * one group with their number and lowest price; with fewer, only stations whose price labels would overlap
+ * are grouped, and close up every station gets its own label.
  */
 public final class MapClusters {
     /** Up to this many stations in view are all shown one by one. */
     public static final int SINGLES = 120;
     /** The side of a grouping cell, in screen pixels at the map's zoom. */
     static final double CELL_PIXELS = 110;
+    /** Two price labels closer than this, in screen pixels, would overlap. */
+    static final double LABEL_WIDTH = 66, LABEL_HEIGHT = 46;
+    /** From this zoom on every station is drawn one by one. */
+    public static final double ALL_SINGLES_ZOOM = 17;
 
     public record Cluster(double latitude, double longitude, int count, double lowest) {}
 
@@ -30,7 +35,8 @@ public final class MapClusters {
 
     public static Result buildWithStationFilter(List<MapStation> stations, double zoom,
                                                 java.util.function.Predicate<MapStation> eligible) {
-        if (stations.size() <= SINGLES) return new Result(stations, List.of());
+        if (zoom >= ALL_SINGLES_ZOOM) return new Result(stations, List.of());
+        if (stations.size() <= SINGLES) return byOverlap(stations, zoom, eligible);
         double middle = 0;
         for (MapStation station : stations) middle += station.latitude();
         middle /= stations.size();
@@ -43,9 +49,41 @@ public final class MapClusters {
             long row = (long) Math.floor(station.latitude() / latCell);
             cells.computeIfAbsent(column * 1_000_003L + row, key -> new ArrayList<>()).add(station);
         }
+        return result(cells.values(), eligible);
+    }
+
+    /** Groups stations whose labels would overlap; the cheapest station of each group is placed first. */
+    private static Result byOverlap(List<MapStation> stations, double zoom,
+                                    java.util.function.Predicate<MapStation> eligible) {
+        double scale = 256 * Math.pow(2, zoom);
+        List<MapStation> ordered = new ArrayList<>(stations);
+        ordered.sort(java.util.Comparator.comparingDouble(
+                station -> station.priced() && eligible.test(station) ? station.price() : Double.MAX_VALUE));
+        List<double[]> seeds = new ArrayList<>();
+        List<List<MapStation>> groups = new ArrayList<>();
+        for (MapStation station : ordered) {
+            double x = station.longitude() / 360 * scale;
+            double sin = Math.sin(Math.toRadians(station.latitude()));
+            double y = -Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI) * scale;
+            int joined = -1;
+            for (int i = 0; i < seeds.size() && joined < 0; i++) {
+                if (Math.abs(seeds.get(i)[0] - x) < LABEL_WIDTH && Math.abs(seeds.get(i)[1] - y) < LABEL_HEIGHT) joined = i;
+            }
+            if (joined >= 0) {
+                groups.get(joined).add(station);
+            } else {
+                seeds.add(new double[]{x, y});
+                groups.add(new ArrayList<>(List.of(station)));
+            }
+        }
+        return result(groups, eligible);
+    }
+
+    private static Result result(java.util.Collection<List<MapStation>> groups,
+                                 java.util.function.Predicate<MapStation> eligible) {
         List<MapStation> singles = new ArrayList<>();
         List<Cluster> clusters = new ArrayList<>();
-        for (List<MapStation> cell : cells.values()) {
+        for (List<MapStation> cell : groups) {
             if (cell.size() == 1) {
                 singles.add(cell.get(0));
                 continue;

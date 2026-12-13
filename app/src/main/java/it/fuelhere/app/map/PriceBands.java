@@ -3,26 +3,25 @@ package it.fuelhere.app.map;
 import java.util.Arrays;
 
 /**
- * Five color bands from cheapest to priciest, split at the quintiles of the prices in view, so the map always
- * shows where the cheaper stations are relative to their neighbors.
+ * Three color bands: below the average of the prices in view, about the average (within 0.5%), and above it.
+ * Three plain steps read at a glance, where a finer scale needs a legend.
  */
 public final class PriceBands {
-    public static final int COUNT = 5;
-    private final double[] limits = new double[COUNT - 1];
+    public static final int COUNT = 3;
+    public static final int BELOW = 0, AVERAGE = 1, ABOVE = 2;
+    /** Prices this close to the average, as a fraction of it, count as average. */
+    static final double TOLERANCE = 0.005;
+    private final double average;
 
     public PriceBands(double[] prices) {
-        double[] sorted = prices.clone();
-        Arrays.sort(sorted);
-        for (int i = 0; i < limits.length; i++) {
-            limits[i] = sorted.length == 0 ? Double.MAX_VALUE : sorted[Math.max(0, sorted.length * (i + 1) / COUNT - 1)];
-        }
+        average = Arrays.stream(prices).average().orElse(Double.NaN);
     }
 
-    /** 0 for the cheapest fifth up to 4 for the priciest; -1 without a price. Equal prices share a band. */
+    /** {@link #BELOW}, {@link #AVERAGE} or {@link #ABOVE}; -1 without a price. */
     public int band(double price) {
         if (Double.isNaN(price)) return -1;
-        int band = 0;
-        while (band < limits.length && price > limits[band]) band++;
-        return band;
+        if (Double.isNaN(average)) return AVERAGE;
+        double margin = average * TOLERANCE;
+        return price < average - margin ? BELOW : price > average + margin ? ABOVE : AVERAGE;
     }
 }

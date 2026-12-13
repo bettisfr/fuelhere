@@ -31,6 +31,7 @@ import java.util.Locale;
 
 import it.fuelhere.app.data.Favorites;
 import it.fuelhere.app.data.MapStation;
+import it.fuelhere.app.data.PriceAge;
 import it.fuelhere.app.data.OpeningHours;
 import it.fuelhere.app.data.StationLists;
 import it.fuelhere.app.map.Brands;
@@ -320,7 +321,21 @@ public final class MainActivity extends Activity {
         searchResults.removeAllViews();
         searchResults.addView(searchRow(getString(R.string.searching), null, 0));
         String language = appLocale().getLanguage();
+        double fromLatitude = latitude, fromLongitude = longitude;
+        FuelType searchFuel = fuel;
+        FuelMode searchMode = mode;
         Background.IO.execute(() -> {
+            // Stations by brand, name or address: around the place shown when there is one, else anywhere.
+            boolean located = !Double.isNaN(fromLatitude);
+            double[] box = located ? new double[]{fromLatitude - 0.6, fromLongitude - 0.8,
+                    fromLatitude + 0.6, fromLongitude + 0.8} : null;
+            List<StationLists.Ranked> stations = new java.util.ArrayList<>();
+            for (MapStation station : StationDatabase.get(this).search(query, box, searchFuel, searchMode)) {
+                stations.add(new StationLists.Ranked(station, located ? StationLists.km(fromLatitude, fromLongitude,
+                        station.latitude(), station.longitude()) : Double.NaN));
+            }
+            if (located) stations.sort(java.util.Comparator.comparingDouble(StationLists.Ranked::km));
+            List<StationLists.Ranked> nearestFound = stations.subList(0, Math.min(5, stations.size()));
             List<PlaceSearch.Place> places;
             try {
                 places = PlaceSearch.search(query, language);
@@ -332,6 +347,25 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed() || !query.equals(searchEntry.getText().toString().trim())) return;
                 searchResults.removeAllViews();
+                if (!nearestFound.isEmpty()) {
+                    searchResults.addView(searchRow(getString(R.string.search_stations), null, 0));
+                    for (StationLists.Ranked ranked : nearestFound) {
+                        MapStation station = ranked.station();
+                        String brand = Brands.name(station.brand());
+                        String detail = getString(R.string.station_address_line, station.address(), station.municipality())
+                                + (Double.isNaN(ranked.km()) ? "" : " · " + distance(ranked.km()));
+                        TextView row = searchRow(brand != null ? brand : getString(R.string.brands_unbranded), detail,
+                                R.drawable.ic_place);
+                        row.setOnClickListener(view -> {
+                            closeSearch();
+                            showDetails(ranked);
+                        });
+                        searchResults.addView(row);
+                    }
+                    if (found != null && !found.isEmpty()) {
+                        searchResults.addView(searchRow(getString(R.string.search_places), null, 0));
+                    }
+                }
                 if (found == null) {
                     searchResults.addView(searchRow(getString(R.string.search_unavailable), null, 0));
                 } else if (found.isEmpty()) {
@@ -638,7 +672,7 @@ public final class MainActivity extends Activity {
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setSelected(tab == each);
         placeHeader.setText(placeName != null ? placeName : getString(R.string.current_location));
         placeHeader.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                placeChosen ? R.drawable.ic_place : R.drawable.ic_current_location, 0, 0, 0);
+                placeChosen ? R.drawable.ic_place : R.drawable.ic_current_location, 0, R.drawable.ic_search, 0);
         boolean onMap = tab == Tab.MAP;
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
@@ -725,6 +759,14 @@ public final class MainActivity extends Activity {
         ((TextView) view.findViewById(R.id.row_address)).setText(
                 getString(R.string.station_address_line, station.address(), station.municipality()));
         ((TextView) view.findViewById(R.id.row_distance)).setText(Double.isNaN(row.km()) ? "" : distance(row.km()));
+        TextView age = view.findViewById(R.id.row_age);
+        if (station.priced() && station.reportedAt() > 0) {
+            long days = PriceAge.days(station.reportedAt(), System.currentTimeMillis() / 1000);
+            age.setText(days <= 0 ? getString(R.string.price_age_today) : days == 1
+                    ? getString(R.string.price_age_yesterday) : getString(R.string.price_age_days, (int) days));
+            // Older than a few days: the price may have changed since.
+            if (days > PriceAge.FRESH_DAYS) age.setTextColor(getColor(R.color.fuel_warning));
+        }
         view.setOnClickListener(clicked -> showDetails(row));
         return view;
     }

@@ -6,7 +6,8 @@
   --card:#fff;
   --subtle:#eef4f2; --line:#d8e0de; --on-accent:#fff;
   --map:#dfe7e5;
-  --band0:#1b7a3e; --band1:#5f8f1f; --band2:#a8790c; --band3:#c4561a; --band4:#b3261e;
+  /* Below, about and above the average price in view. */
+  --band0:#1b7a3e; --band1:#5c6875; --band2:#b3261e;
   --none:#7c8a88;
 }
 :root.dark {
@@ -17,11 +18,13 @@
   --card:#1a2c2a;
   --subtle:#243b38; --line:#2f4744; --on-accent:#0f2a26;
   --map:#17302d;
-  --band0:#2e9b56; --band1:#73a334; --band2:#b98a1c; --band3:#d0692e; --band4:#cf4239;
+  --band0:#2e9b56; --band1:#7d8996; --band2:#cf4239;
   --none:#5f6f6d;
 }
 html, body { height:100%; margin:0; background:var(--map); font-family:system-ui,sans-serif; }
 #map { height:100%; background:var(--map); }
+/* A quieter map, so the prices stand out. */
+.basemap { filter:saturate(.35) brightness(1.04) contrast(.9); }
 .dark .basemap { filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(.85); }
 #map .leaflet-control-attribution { font-size:10px; }
 .dark #map .leaflet-control-attribution { background:var(--card); color:var(--ink); }
@@ -50,8 +53,6 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .pin .value.band0 { --price-band:var(--band0); }
 .pin .value.band1 { --price-band:var(--band1); }
 .pin .value.band2 { --price-band:var(--band2); }
-.pin .value.band3 { --price-band:var(--band3); }
-.pin .value.band4 { --price-band:var(--band4); }
 .pin .value.empty { opacity:.85; }
 
 .cluster { display:flex; flex-direction:column; align-items:center; justify-content:center; box-sizing:border-box;
@@ -61,8 +62,7 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .cluster b { font-size:13px; }
 .cluster span { font-size:10px; }
 .cluster.band0 { border-color:var(--band0); background:var(--card); } .cluster.band1 { border-color:var(--band1); background:var(--card); }
-.cluster.band2 { border-color:var(--band2); background:var(--card); } .cluster.band3 { border-color:var(--band3); background:var(--card); }
-.cluster.band4 { border-color:var(--band4); background:var(--card); }
+.cluster.band2 { border-color:var(--band2); background:var(--card); }
 
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--card); color:var(--ink); }
 .leaflet-popup-content-wrapper { border-radius:20px; box-shadow:0 4px 18px #0006; }

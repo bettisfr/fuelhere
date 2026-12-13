@@ -14,12 +14,34 @@ public class MapClustersTest {
         return new MapStation(id, latitude, longitude, "Brand", "Name", "Via Roma 1", "Perugia", false, price, true, 0);
     }
 
-    @Test public void showsFewStationsOneByOne() {
+    @Test public void showsEveryStationCloseUp() {
         List<MapStation> stations = new ArrayList<>();
-        for (int i = 0; i < MapClusters.SINGLES; i++) stations.add(station(i, 43 + i * 1e-5, 12.5, 1.9));
-        MapClusters.Result result = MapClusters.build(stations, 6, price -> true);
-        assertEquals(MapClusters.SINGLES, result.singles().size());
+        for (int i = 0; i < 300; i++) stations.add(station(i, 43 + i * 1e-5, 12.5, 1.9));
+        MapClusters.Result result = MapClusters.build(stations, MapClusters.ALL_SINGLES_ZOOM, price -> true);
+        assertEquals(300, result.singles().size());
         assertTrue(result.clusters().isEmpty());
+    }
+
+    @Test public void fewStationsApartKeepTheirLabels() {
+        // About 1 km apart: at zoom 13 that is some 80 pixels.
+        List<MapStation> stations = List.of(station(1, 43.07, 12.55, 1.9), station(2, 43.07, 12.562, 1.8),
+                station(3, 43.08, 12.55, 1.85));
+        MapClusters.Result result = MapClusters.build(stations, 13, price -> true);
+        assertEquals(3, result.singles().size());
+        assertTrue(result.clusters().isEmpty());
+    }
+
+    @Test public void overlappingLabelsAreGroupedWithTheirLowestPrice() {
+        // Two stations 100 m apart overlap at zoom 13; the third, 3 km away, stays alone.
+        List<MapStation> stations = List.of(station(1, 43.070, 12.550, 1.9), station(2, 43.0705, 12.551, 1.85),
+                station(3, 43.07, 12.59, 1.95));
+        MapClusters.Result result = MapClusters.build(stations, 13, price -> true);
+        assertEquals(List.of(3L), result.singles().stream().map(MapStation::id).toList());
+        assertEquals(1, result.clusters().size());
+        assertEquals(2, result.clusters().get(0).count());
+        assertEquals(1.85, result.clusters().get(0).lowest(), 1e-9);
+        // Close up they separate.
+        assertEquals(2, MapClusters.build(stations.subList(0, 2), 17, price -> true).singles().size());
     }
 
     @Test public void groupsNearbyStationsAndKeepsIsolatedOnesAlone() {

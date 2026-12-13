@@ -62,7 +62,7 @@ public final class StationMap {
     private static final String PAGE = ORIGIN + "/map/index.html";
     private static final double[] ITALY = {42.4, 12.6};
     private static final double ITALY_ZOOM = 5.5;
-    private static final double LOCAL_ZOOM = 13;
+    private static final double LOCAL_ZOOM = 14;
     private static final ZoneId ITALIAN_TIME = ZoneId.of("Europe/Rome");
     /** Opening hours are asked for only close to the ground, for at most this many stations in view. */
     private static final double HOURS_ZOOM = 13;

@@ -43,7 +43,7 @@
     <string name="hours_phone">Phone %1$s</string>
     <string name="filters_title">Filters</string>
     <string name="filter_label">%1$s · %2$s</string>
-    <string name="search_place">Search for a place</string>
+    <string name="search_place">Search for a place or a station</string>
     <string name="clear_search">Clear</string>
     <string name="use_current_location">Use the phone’s location</string>
     <string name="searching">Searching…</string>
@@ -71,6 +71,13 @@
     <string name="favorite_remove">Remove from favorites</string>
     <string name="tab_nearest">Nearest</string>
     <string name="tab_cheapest">Cheapest</string>
+    <string name="tab_nearest_short">Nearest</string>
+    <string name="tab_cheapest_short">Cheapest</string>
+    <string name="search_places">Places</string>
+    <string name="search_stations">Stations</string>
+    <string name="price_age_today">today</string>
+    <string name="price_age_yesterday">yesterday</string>
+    <string name="price_age_days">%1$d days ago</string>
     <string name="tab_favorites">Favorites</string>
     <string name="list_within">Within %1$s km of %2$s</string>
     <string name="list_loading">Looking for stations…</string>

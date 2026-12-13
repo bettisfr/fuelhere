@@ -12,6 +12,7 @@
     <color name="fuel_card">#1a2c2a</color>
     <color name="fuel_card_outline">#00000000</color>
     <color name="fuel_text">#eaf5f2</color>
+    <color name="fuel_warning">#f0b45a</color>
     <color name="fuel_muted">#acc4bf</color>
     <color name="fuel_accent">#8fd6cb</color>
     <color name="fuel_on_accent">#0f2a26</color>

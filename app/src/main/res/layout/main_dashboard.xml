@@ -171,46 +171,46 @@
         android:background="@color/fuel_card"
         android:gravity="center_vertical"
         android:paddingStart="8dp"
-        android:paddingTop="6dp"
+        android:paddingTop="4dp"
         android:paddingEnd="8dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="4dp">
 
-        <ImageButton
+        <TextView
             android:id="@+id/tab_map"
             style="@style/FuelDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_map"
-            android:src="@drawable/ic_tab_map"
+            android:drawableTop="@drawable/ic_tab_map"
+            android:text="@string/tab_map"
             android:tooltipText="@string/tab_map" />
 
-        <ImageButton
+        <TextView
             android:id="@+id/tab_nearest"
             style="@style/FuelDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_nearest"
-            android:src="@drawable/ic_tab_nearest"
+            android:drawableTop="@drawable/ic_tab_nearest"
+            android:text="@string/tab_nearest_short"
             android:tooltipText="@string/tab_nearest" />
-        <ImageButton
+        <TextView
             android:id="@+id/tab_cheapest"
             style="@style/FuelDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_cheapest"
-            android:src="@drawable/ic_tab_cheapest"
+            android:drawableTop="@drawable/ic_tab_cheapest"
+            android:text="@string/tab_cheapest_short"
             android:tooltipText="@string/tab_cheapest" />
-        <ImageButton
+        <TextView
             android:id="@+id/tab_favorites"
             style="@style/FuelDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_favorites"
-            android:src="@drawable/ic_tab_favorites"
+            android:drawableTop="@drawable/ic_tab_favorites"
+            android:text="@string/tab_favorites"
             android:tooltipText="@string/tab_favorites" />
     </LinearLayout>
 </LinearLayout>

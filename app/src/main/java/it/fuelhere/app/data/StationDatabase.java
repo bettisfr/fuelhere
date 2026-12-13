@@ -247,6 +247,26 @@ public final class StationDatabase extends SQLiteOpenHelper {
         return stations("s.id IN (" + list + ")", type, mode);
     }
 
+    /**
+     * Stations whose brand, name, address or town contain every word of {@code query}, within the box when one
+     * is given ({@code south, west, north, east}).
+     */
+    public List<MapStation> search(String query, double[] box, FuelType type, FuelMode mode) {
+        List<String> args = new ArrayList<>();
+        StringBuilder where = new StringBuilder("1");
+        for (String word : query.trim().split("\\s+")) {
+            String bare = word.replace("%", "").replace("_", "");
+            if (bare.isEmpty()) continue;
+            where.append(" AND (s.brand LIKE ? OR s.name LIKE ? OR s.address LIKE ? OR s.municipality LIKE ?)");
+            for (int i = 0; i < 4; i++) args.add("%" + bare + "%");
+        }
+        if (box != null) {
+            where.append(" AND s.latitude BETWEEN ? AND ? AND s.longitude BETWEEN ? AND ?");
+            for (int i : new int[]{0, 2, 1, 3}) args.add(String.valueOf(box[i]));
+        }
+        return stations(where.toString(), type, mode, args.toArray(new String[0]));
+    }
+
     private List<MapStation> stations(String where, FuelType type, FuelMode mode, String... whereArgs) {
         String self = switch (mode) {
             case SELF -> " AND p.self = 1";
