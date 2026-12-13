@@ -36,8 +36,7 @@ import it.fuelhere.app.data.StationLists;
 import it.fuelhere.app.map.Brands;
 import it.fuelhere.app.map.PlausiblePrices;
 import it.fuelhere.app.providers.MimitHours;
-import it.fuelhere.app.providers.MimitLive;
-import it.fuelhere.app.data.FuelPrice;
+import it.fuelhere.app.ui.LivePriceText;
 import it.fuelhere.app.ui.Sheet;
 import it.fuelhere.app.ui.FlowLayout;
 import it.fuelhere.app.ui.Directions;
@@ -777,7 +776,7 @@ public final class MainActivity extends Activity {
         value.setTextSize(30);
         value.setTextColor(getColor(R.color.fuel_accent));
         value.setText(station.priced() ? String.format(locale, "%.3f %s", station.price(),
-                fuel == FuelType.CNG || fuel == FuelType.LNG ? "€/kg" : "€/l") : "–");
+                LivePriceText.unit(fuel)) : "–");
         price.addView(value);
         if (station.priced()) {
             TextView service = new TextView(this, null, 0, R.style.FuelText_Tag);
@@ -880,26 +879,11 @@ public final class MainActivity extends Activity {
             message.setVisibility(View.VISIBLE);
             message.setText(R.string.live_loading);
             Background.IO.execute(() -> {
-                FuelPrice result;
-                try {
-                    result = MimitLive.load(db, station.id(), type, service);
-                } catch (Exception unavailable) {
-                    result = null;
-                }
-                FuelPrice offer = result;
+                String result = LivePriceText.lookup(this, db, station.id(), type, service, station.reportedAt(), locale);
                 runOnUiThread(() -> {
                     if (isDestroyed() || !button.isAttachedToWindow()) return;
                     button.setEnabled(true);
-                    if (offer == null || (station.priced() && offer.reportedAt() < station.reportedAt())) {
-                        message.setText(R.string.live_unavailable);
-                        return;
-                    }
-                    String date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-                            .withLocale(locale).withZone(java.time.ZoneId.of("Europe/Rome"))
-                            .format(java.time.Instant.ofEpochSecond(offer.reportedAt()));
-                    String unit = type == FuelType.CNG || type == FuelType.LNG ? "€/kg" : "€/l";
-                    message.setText(getString(R.string.live_result, offer.price(), unit,
-                            getString(offer.self() ? R.string.fuel_self : R.string.fuel_attended), date));
+                    message.setText(result);
                 });
             });
         });

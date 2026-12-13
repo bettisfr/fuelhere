@@ -11,6 +11,15 @@ let pins = new Map();
 // Whether stations declared closed are hidden, as the last data said.
 let hideClosed = false;
 let favoriteTexts = {};
+let priceTexts = {};
+let checkToken = 0;
+
+function showLivePrice(id, token, text) {
+    const pin = pins.get(id);
+    if (!pin || !pin.check || pin.check.token !== token) return;
+    pin.check.text = text;
+    if (pin.marker.isPopupOpen()) pin.marker.setPopupContent(popup(pin.station));
+}
 
 function initialize(options) {
     document.documentElement.classList.toggle('dark', options.dark);
@@ -65,6 +74,7 @@ function element(tag, className, text) {
 // Groups are redrawn each time; station markers still in view are kept, so an open popup stays open
 // while the map moves. A tap on the map closes it.
 function showStations(data) {
+    priceTexts = {check: data.checkPrice, loading: data.checking};
     hideClosed = data.hideClosed;
     favoriteTexts = {on: data.favoriteOn, off: data.favoriteOff};
     groups.clearLayers();
@@ -85,6 +95,8 @@ function showStations(data) {
             // Hours fetched since the last drawing are kept until the stored ones come with the data.
             if (!station.open && known.station.open) copyHours(known.station, station);
             const changed = JSON.stringify(known.station) !== JSON.stringify(station);
+            if (known.station.selection !== station.selection ||
+                known.station.dailyReported !== station.dailyReported) delete known.check;
             known.station = station;
             if (changed) {
                 known.marker.setIcon(pinIcon(station));
@@ -161,10 +173,28 @@ function popup(station) {
     box.append(element('div', 'popup-muted', station.address));
     const price = element('div', 'popup-price');
     if (station.price != null) {
-        price.append(element('span', 'popup-value', station.price + ' €/l'), element('span', 'tag', station.service));
+        price.append(element('span', 'popup-value', station.price + ' ' + station.unit), element('span', 'tag', station.service));
         box.append(price, element('div', 'popup-small', station.reported));
     } else {
         box.append(element('div', 'popup-small', station.noPrice));
+    }
+    const pin = pins.get(station.id);
+    if (pin) {
+        const check = element('button', 'button outlined', priceTexts.check);
+        check.disabled = !!pin.check && !pin.check.text;
+        const status = element('div', 'popup-small', pin.check ? pin.check.text || priceTexts.loading : '');
+        status.hidden = !pin.check;
+        check.addEventListener('click', event => {
+            // Keep the tap inside the popup even when the cached response arrives immediately.
+            event.stopPropagation();
+            event.preventDefault();
+            pin.check = {token: ++checkToken};
+            check.disabled = true;
+            status.hidden = false;
+            status.textContent = priceTexts.loading;
+            FuelHere.checkPrice(station.id, station.dailyReported, pin.check.token, station.selection);
+        });
+        box.append(check, status);
     }
     if (station.open) {
         const hours = element('div', 'popup-hours');

@@ -32,6 +32,7 @@ import org.json.JSONObject;
 
 import it.fuelhere.app.FuelTheme;
 import it.fuelhere.app.R;
+import it.fuelhere.app.ui.LivePriceText;
 import it.fuelhere.app.data.FuelMode;
 import it.fuelhere.app.data.FuelType;
 import it.fuelhere.app.data.MapStation;
@@ -237,6 +238,19 @@ public final class StationMap {
             return favorite;
         }
 
+        @JavascriptInterface public void checkPrice(long id, long dailyReported, int token, String selection) {
+            FuelType type = fuel;
+            FuelMode service = mode;
+            if (!selection.equals(type.name() + "/" + service.name())) return;
+            Background.IO.execute(() -> {
+                String result = LivePriceText.lookup(activity, db, id, type, service, dailyReported, locale);
+                String script = "showLivePrice(" + id + "," + token + "," + safe(JSONObject.quote(result)) + ")";
+                activity.runOnUiThread(() -> {
+                    if (!activity.isDestroyed() && !hoursPool.isShutdown()) web.evaluateJavascript(script, null);
+                });
+            });
+        }
+
         @JavascriptInterface public void viewport(double south, double west, double north, double east, double zoom) {
             double[] area = {south, west, north, east, zoom};
             viewport = area;
@@ -259,7 +273,7 @@ public final class StationMap {
             List<MapStation> stations = db.stationsIn(area[0] - latMargin, area[1] - lonMargin,
                     area[2] + latMargin, area[3] + lonMargin, type, prices);
             stations = chosen.keep(stations, listed, System.currentTimeMillis() / 1000);
-            Payload data = json(stations, area[4], chosen);
+            Payload data = json(stations, area[4], chosen, type, prices);
             activity.runOnUiThread(() -> {
                 if (request == generation.get() && !activity.isDestroyed()) {
                     web.evaluateJavascript("showStations(" + data.json() + ")", null);
@@ -339,7 +353,7 @@ public final class StationMap {
         return json.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
     }
 
-    private Payload json(List<MapStation> stations, double zoom, MapFilter chosen) {
+    private Payload json(List<MapStation> stations, double zoom, MapFilter chosen, FuelType type, FuelMode service) {
         double[] prices = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
         PlausiblePrices plausible = new PlausiblePrices(prices);
         double[] believable = plausible.filter(prices);
@@ -391,6 +405,9 @@ public final class StationMap {
                 item.put("address", station.address() + ", " + station.municipality());
                 item.put("highway", station.highway());
                 item.put("directionsText", activity.getString(R.string.directions));
+                item.put("dailyReported", station.reportedAt());
+                item.put("selection", type.name() + "/" + service.name());
+                item.put("unit", LivePriceText.unit(type));
                 item.put("favorite", favorites.contains(station.id()));
                 if (station.priced()) {
                     item.put("price", price(station.price()));
@@ -415,6 +432,8 @@ public final class StationMap {
                 clusters.put(item);
             }
             return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
+                    .put("checkPrice", activity.getString(R.string.live_check))
+                    .put("checking", activity.getString(R.string.live_loading))
                     .put("hideClosed", chosen.hideClosed())
                     .put("favoriteOn", activity.getString(R.string.favorite_remove))
                     .put("favoriteOff", activity.getString(R.string.favorite_add)).toString()),
