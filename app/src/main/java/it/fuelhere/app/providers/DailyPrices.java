@@ -15,6 +15,7 @@ import it.fuelhere.app.net.HttpText;
 
 /** Copies of daily MIMIT exports for dates missing from the quarterly archive. */
 public final class DailyPrices {
+    public static final String SOURCE = "https://github.com/LucaDDDD/benzina-data";
     private static final String INDEX = "https://api.github.com/repos/LucaDDDD/benzina-data/git/trees/main?recursive=1";
     private static final Pattern FILE = Pattern.compile("data/[0-9]{4}/[0-9]{2}/prezzo_alle_8-([0-9]{8})[.]csv[.]gz");
     private static final DateTimeFormatter DATE = DateTimeFormatter.BASIC_ISO_DATE;

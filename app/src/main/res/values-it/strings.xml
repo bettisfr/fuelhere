@@ -81,7 +81,6 @@
     <string name="filters_apply">Applica</string>
     <string name="directions_short">Indicazioni</string>
     <string name="show_on_map_short">Sulla mappa</string>
-    <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_updating">Aggiornamento dei prezzi…</string>
     <string name="data_updated">Prezzi aggiornati al %1$s</string>
@@ -134,4 +133,21 @@
     <string name="history_download_percent">Scaricamento %1$d%%</string>
     <string name="history_downloading">Scaricamento in corso…</string>
     <string name="history_processing">Lettura del file salvato…</string>
+    <string name="map_foreign_service_unknown">La fonte non distingue i prezzi self dai prezzi serviti.</string>
+    <string name="map_average_currency">Media %1$s %2$s</string>
+    <string name="map_romania_sample">PretCarburant.ro (campione pubblico)</string>
+    <string name="france_credit">Francia · Prix des carburants, Licence Ouverte 2.0</string>
+    <string name="denmark_credit">Danimarca · OK Danmark</string>
+    <string name="romania_credit">Romania · PretCarburant.ro, CC BY 4.0</string>
+    <string name="daily_credit">Archivio giornaliero MIMIT · benzina-data</string>
+    <string name="spain_credit">Spagna · MITECO Geoportal</string>
+    <string name="portugal_credit">Portogallo · DGEG</string>
+    <string name="uk_credit">Regno Unito · Fuel Finder tramite Cheap Fuel Near Me</string>
+    <string name="uk_ogl_credit">Contains public sector information licensed under the Open Government Licence v3.0</string>
+    <string name="slovenia_credit">Slovenia · goriva.si, portale ufficiale dei prezzi</string>
+    <string name="slovenia_mirror_credit">Prezzi sloveni tramite Pumperly</string>
+    <string name="map_observed">Rilevato il %1$s</string>
+    <string name="pumperly_credit">Prezzi europei · Pumperly e fonti dei dati</string>
+    <string name="map_price_old">Prezzo di oltre 7 giorni fa</string>
+    <string name="map_greece_estimate">Prezzo indicativo · la fonte può usare medie regionali</string>
 </resources>

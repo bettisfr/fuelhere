@@ -82,7 +82,6 @@
     <string name="filters_apply">Apply</string>
     <string name="directions_short">Directions</string>
     <string name="show_on_map_short">On map</string>
-    <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_updating">Updating prices…</string>
     <string name="data_updated">Prices up to date: %1$s</string>
@@ -144,4 +143,21 @@
     <string name="history_download_percent">Download %1$d%%</string>
     <string name="history_downloading">Downloading file…</string>
     <string name="history_processing">Reading saved file…</string>
+    <string name="map_foreign_service_unknown">This source does not distinguish self-service from attended prices.</string>
+    <string name="map_average_currency">Average %1$s %2$s</string>
+    <string name="map_romania_sample">PretCarburant.ro (public sample)</string>
+    <string name="france_credit">France · Prix des carburants, Open Licence 2.0</string>
+    <string name="denmark_credit">Denmark · OK Danmark</string>
+    <string name="romania_credit">Romania · PretCarburant.ro, CC BY 4.0</string>
+    <string name="daily_credit">Daily MIMIT archive · benzina-data</string>
+    <string name="spain_credit">Spain · MITECO Geoportal</string>
+    <string name="portugal_credit">Portugal · DGEG</string>
+    <string name="uk_credit">United Kingdom · Fuel Finder via Cheap Fuel Near Me</string>
+    <string name="uk_ogl_credit">Contains public sector information licensed under the Open Government Licence v3.0</string>
+    <string name="slovenia_credit">Slovenia · goriva.si, official fuel price portal</string>
+    <string name="slovenia_mirror_credit">Slovenian fuel prices via Pumperly</string>
+    <string name="map_observed">Observed on %1$s</string>
+    <string name="pumperly_credit">European fuel prices · Pumperly and data sources</string>
+    <string name="map_price_old">Price over 7 days old</string>
+    <string name="map_greece_estimate">Indicative price · the source may use regional averages</string>
 </resources>

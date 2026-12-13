@@ -29,7 +29,7 @@ function initialize(options) {
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, className: 'basemap',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ' + options.dataCredit,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         referrerPolicy: 'strict-origin-when-cross-origin',
     }).addTo(map);
     groups = L.layerGroup().addTo(map);
@@ -188,13 +188,14 @@ function popup(station) {
     box.append(element('div', 'popup-muted', station.address));
     const price = element('div', 'popup-price');
     if (station.price != null) {
-        price.append(element('span', 'popup-value', station.price + ' ' + station.unit), element('span', 'tag', station.service));
+        price.append(element('span', 'popup-value', station.price + ' ' + station.unit));
+        if (station.service) price.append(element('span', 'tag', station.service));
         box.append(price, element('div', 'popup-small', station.reported));
     } else {
         box.append(element('div', 'popup-small', station.noPrice));
     }
     const pin = pins.get(station.id);
-    if (pin) {
+    if (pin && station.mimit) {
         const check = priceAction(priceTexts.check, 'M20 5V11H14 M20 11A8 8 0 1 0 19 16');
         check.disabled = !!pin.check && !pin.check.text;
         const status = element('div', 'popup-small', pin.check ? pin.check.text || priceTexts.loading : '');
@@ -235,6 +236,8 @@ function popup(station) {
         }
         box.append(hours);
     }
+    if (station.priceNote) box.append(element('div', 'popup-small', station.priceNote));
+    if (station.source) box.append(element('div', 'popup-small', station.source));
     const directions = element('button', 'button filled', station.directionsText);
     directions.addEventListener('click', () =>
         FuelHere.directions(station.lat, station.lng, station.brand + ' ' + (station.name || '')));
@@ -246,7 +249,8 @@ function popup(station) {
         star.title = station.favorite ? favoriteTexts.on : favoriteTexts.off;
     });
     const actions = element('div', 'popup-actions');
-    actions.append(directions, star);
+    actions.append(directions);
+    if (station.mimit) actions.append(star);
     box.append(actions);
     return box;
 }

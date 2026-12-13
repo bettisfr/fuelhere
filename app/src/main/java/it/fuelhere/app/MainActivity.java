@@ -145,6 +145,10 @@ public final class MainActivity extends Activity {
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setOnClickListener(view -> selectTab(each));
         stationMap.onFavoritesChanged(this::refreshList);
+        stationMap.onLoadingChanged(loading -> {
+            foreignPricesLoading = loading;
+            updateMapProgress();
+        });
         TextView averageLabel = findViewById(R.id.average_label);
         stationMap.onAverageChanged(text -> {
             averageLabel.setText(text);
@@ -634,6 +638,14 @@ public final class MainActivity extends Activity {
         else if (note != null) status = note;
         mapStatus.setVisibility(status != null ? View.VISIBLE : View.GONE);
         if (status != null) mapStatus.setText(status);
+        updateMapProgress();
+    }
+
+    private boolean foreignPricesLoading;
+
+    private void updateMapProgress() {
+        findViewById(R.id.map_download_progress).setVisibility(
+                dataLoading || foreignPricesLoading ? View.VISIBLE : View.GONE);
     }
 
     /** The Nearest, Cheapest or Favorites list, with the filters in use and the data's date at the end. */

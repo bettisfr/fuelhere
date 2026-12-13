@@ -83,6 +83,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
+                <ProgressBar
+                    android:id="@+id/map_download_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="3dp"
+                    android:layout_gravity="top"
+                    android:contentDescription="@string/data_updating"
+                    android:elevation="4dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/fuel_accent"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/filter_label"
                     android:maxLines="1"

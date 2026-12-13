@@ -37,12 +37,17 @@ Licenza degli open data MIMIT: IODL 2.0 (da confermare sulla pagina del dataset)
 | --- | --- | --- | --- | --- |
 | 🇫🇷 Francia | `data.economie.gouv.fr`, dataset `prix-des-carburants-en-france-flux-instantane-v2` (API Opendatasoft con filtri geografici) | 200 | Libero, Licence Ouverte 2.0 | Circa 10 minuti |
 | 🇩🇪 Germania | Tankerkönig (dati MTS-K del Bundeskartellamt), `creativecommons.tankerkoenig.de/json/list.php` | 200 | Chiave gratuita, CC BY 4.0 | Tempo reale, raggio massimo 25 km |
-| 🇪🇸 Spagna | Ministerio, `sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/…` | 503 al momento della prova | Libero | Circa 30 minuti. Un unico JSON nazionale di circa 10 MB, con filtri per provincia e comune. Il servizio è noto per essere intermittente |
+| 🇪🇸 Spagna | [API MITECO](https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/help) | Integrata sulla mappa e verificata a Madrid | Export nazionale pubblico | Circa 12 MB per aggiornamento. Il file non indica la data di comunicazione del prezzo del singolo impianto |
 | 🇦🇹 Austria | E-Control Spritpreisrechner, `api.e-control.at/sprit/1.0/search/gas-stations/by-address` | 200 | Libero | Per legge restituisce solo i distributori più economici di una zona, circa 10, e non tutti |
-| 🇵🇹 Portogallo | DGEG, `precoscombustiveis.dgeg.gov.pt/api/PrecoComb/…` | 200 | Libero | Giornaliero |
-| 🇸🇮 Slovenia | `goriva.si/api/v1/search/` | 200 | Libero | Prezzi regolati e quindi poco variabili |
-| 🇬🇧 Regno Unito | Fuel Finder, schema obbligatorio previsto dalle Motor Fuel Price (Open Data) Regulations 2025 | Non provata | OAuth2 `client_credentials` e registrazione con GOV.UK One Login | Prezzi entro 30 minuti dalla modifica, CSV due volte al giorno. Regola esplicita: presentare i prezzi senza favorire alcun marchio |
-| 🇧🇪 🇳🇱 🇨🇭 🇬🇷 🇭🇷 🇵🇱 e altri | Nessun registro aperto per singolo impianto | — | — | Si mostra solo la media nazionale dal **Weekly Oil Bulletin** della Commissione europea |
+| 🇵🇹 Portogallo | [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | Integrato sulla mappa e verificato a Lisbona | API pubblica per carburante | Copertura del Portogallo continentale. Il feed include la data di aggiornamento del prezzo |
+| 🇸🇮 Slovenia | [goriva.si tramite Pumperly](https://geiserx.github.io/Pumperly/data/fuel-sources/#slovenia) | Mappa integrata | GeoJSON pubblico senza chiave | Prezzi in euro per carburante, dati scaricati e salvati localmente per prodotto |
+| 🇬🇧 Regno Unito | [Fuel Finder tramite Cheap Fuel Near Me](https://cheapfuelnearme.uk/api/) | Mappa integrata | JSON pubblico senza chiave, OGL v3.0 | Due pubblicazioni al giorno. Prezzi in pence al litro con data di comunicazione per carburante |
+| 🇩🇰 Danimarca | API delle singole catene, tra cui [OK](https://www.ok.dk/globalassets/pdfer/diverse/offentlig-api-dokumentation.pdf), [Circle K e INGO](https://www.ingo.dk/vores-lave-priser/br%C3%A6ndstofpriser/api) | Feed OK integrato e provato a Copenaghen | OK pubblico. Circle K e INGO richiedono un contatto per l’accesso | Copertura iniziale della rete OK, con prezzi in DKK/l |
+| 🇷🇴 Romania | [PretCarburant](https://pretcarburant.ro/api), servizio di terzi | Campione pubblico integrato sulla mappa | Fino a 150 record di prezzo e una richiesta settimanale per IP. L’accesso completo richiede una chiave | Prezzi in RON/l, cache persistente e copia iniziale del 13 dicembre 2026 con data di rilevazione per ogni prezzo |
+| 🇬🇷 Grecia | FuelGR tramite [Pumperly](https://geiserx.github.io/Pumperly/data/fuel-sources/) | Mappa integrata | GeoJSON pubblico senza chiave | Prezzi indicativi. La fonte può ricorrere a medie regionali |
+| 🇨🇾 Cipro | Osservatorio tramite [Pumperly](https://geiserx.github.io/Pumperly/data/fuel-sources/) | Mappa integrata | GeoJSON pubblico senza chiave | Disponibili dati del 30 ottobre 2026 alla verifica. I dati più vecchi di 7 giorni sono segnalati |
+| Altri paesi europei | [Pumperly](https://geiserx.github.io/Pumperly/data/coverage/) | Germania, Croazia, Austria, Belgio, Paesi Bassi, Lussemburgo, Finlandia, Islanda, Moldova, Serbia, Svezia, Polonia, Cechia, Svizzera, Norvegia, Ungheria, Lituania, Bulgaria, Slovacchia, Lettonia, Estonia, Bosnia-Erzegovina, Macedonia del Nord e Turchia europea | GeoJSON pubblico senza chiave. Le condizioni di riuso dei dati ANWB vanno verificate prima di un rilascio pubblico | Copertura di carburanti e aggiornamento variano per paese. I dati più vecchi di 7 giorni sono segnalati |
+| Altri paesi UE senza una fonte per stazione verificata | [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en) | Bollettino disponibile | Dati della Commissione europea | Medie settimanali nazionali |
 
 ### 2.3 Mappa
 
@@ -61,7 +66,7 @@ Licenza degli open data MIMIT: IODL 2.0 (da confermare sulla pagina del dataset)
 
 ### Altri paesi
 
-`StationProvider` restituisce `List<Station>` per un riquadro o per un punto con raggio. Le implementazioni sono `MimitProvider`, `FranceProvider`, `TankerkoenigProvider`, `SpainProvider`, `EControlProvider`, `DgegProvider` e `GorivaProvider`. Il `ProviderRegistry` sceglie il provider in base al paese del centro della mappa: un poligono semplificato dei confini incluso negli asset, oppure il geocoding inverso di Android. Prodotti e unità vengono normalizzati: benzina 95/E10/E5/98, gasolio, GPL, metano/GNC, GNL, HVO, AdBlue dove presente, sempre in €/l o €/kg.
+L’interfaccia `StationProvider` fornisce alla mappa stazioni e prezzi per un riquadro di coordinate. Il primo adapter, `FranceProvider`, usa il flusso ufficiale francese e lo conserva in memoria per dieci minuti. La mappa mostra la fonte nel popup e accetta ricerche di località in Italia e in Francia. Liste, preferiti, orari e storico restano legati ai dati MIMIT. `DenmarkProvider` aggiunge i prezzi della rete OK e la ricerca in Danimarca. Le viste con più valute mostrano i prezzi dei singoli impianti e sospendono medie, confronti e colori di fascia.
 
 Per la chiave Tankerkönig: chiave dell'app nel `local.properties` del build e iniettata come `resValue`, mai nel repository. In alternativa, chiave personale nelle impostazioni.
 
@@ -156,4 +161,4 @@ it/fuelhere/app/
 
 ## 8. Verdetto
 
-**Molto fattibile.** L'Italia ha uno dei registri pubblici migliori d'Europa: anagrafica e prezzi giornalieri ufficiali con licenza aperta, più un endpoint in tempo reale funzionante. Francia, Germania, Spagna, Austria, Portogallo e Slovenia hanno fonti ufficiali gratuite e verificate (la Spagna è intermittente), quindi un'app che copre l'Europa occidentale e meridionale è realistica. Benelux, Svizzera, Grecia, Croazia e Polonia non hanno dati per singolo impianto: lì si mostra solo la media nazionale settimanale.
+**Molto fattibile.** L'Italia ha uno dei registri pubblici migliori d'Europa: anagrafica e prezzi giornalieri ufficiali con licenza aperta, più un endpoint in tempo reale funzionante. Francia, Germania, Spagna, Austria, Portogallo e Slovenia hanno fonti ufficiali gratuite e verificate (per la Spagna è stato verificato anche l’host attuale dell’API), quindi un'app che copre l'Europa occidentale e meridionale è realistica. Per i paesi UE senza un feed per singolo impianto verificato per FuelHere si possono usare le medie settimanali nazionali.

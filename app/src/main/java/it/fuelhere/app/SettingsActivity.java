@@ -19,6 +19,15 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
+import it.fuelhere.app.providers.FranceProvider;
+import it.fuelhere.app.providers.DenmarkProvider;
+import it.fuelhere.app.providers.RomaniaProvider;
+import it.fuelhere.app.providers.SpainProvider;
+import it.fuelhere.app.providers.PortugalProvider;
+import it.fuelhere.app.providers.UnitedKingdomProvider;
+import it.fuelhere.app.providers.SloveniaProvider;
+import it.fuelhere.app.providers.PumperlyProvider;
+import it.fuelhere.app.providers.DailyPrices;
 import it.fuelhere.app.providers.MimitCsv;
 import it.fuelhere.app.ui.SettingRow;
 import it.fuelhere.app.update.GitHubUpdates;
@@ -147,6 +156,17 @@ public final class SettingsActivity extends Activity {
         links.setClipToOutline(true);
         panel.addView(links);
         addCredit(links, R.string.fuel_data_credit, MimitCsv.SOURCE);
+        addCredit(links, R.string.france_credit, FranceProvider.SOURCE);
+        addCredit(links, R.string.denmark_credit, DenmarkProvider.SOURCE);
+        addCredit(links, R.string.romania_credit, RomaniaProvider.SOURCE);
+        addCredit(links, R.string.spain_credit, SpainProvider.SOURCE);
+        addCredit(links, R.string.portugal_credit, PortugalProvider.SOURCE);
+        addCredit(links, R.string.slovenia_credit, SloveniaProvider.SOURCE);
+        addCredit(links, R.string.slovenia_mirror_credit, SloveniaProvider.MIRROR);
+        addCredit(links, R.string.pumperly_credit, PumperlyProvider.SOURCE);
+        addCredit(links, R.string.uk_credit, UnitedKingdomProvider.SOURCE);
+        addCredit(links, R.string.uk_ogl_credit, "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/");
+        addCredit(links, R.string.daily_credit, DailyPrices.SOURCE);
         addCredit(links, R.string.place_search_credit, it.fuelhere.app.providers.PlaceSearch.SOURCE);
         addCredit(links, R.string.font_credit, "https://github.com/googlefonts/roboto-classic");
     }
