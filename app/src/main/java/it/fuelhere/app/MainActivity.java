@@ -204,8 +204,9 @@ public final class MainActivity extends Activity {
     @SuppressWarnings("deprecation") // Activity results without AndroidX.
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == SETTINGS && (appliedTheme != FuelTheme.preference(this)
-                || appliedLanguage != FuelLanguage.preference(this))) recreate();
+        if (requestCode != SETTINGS) return;
+        if (appliedTheme != FuelTheme.preference(this) || appliedLanguage != FuelLanguage.preference(this)) recreate();
+        else stationMap.reload(); // The grouping may have changed.
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {

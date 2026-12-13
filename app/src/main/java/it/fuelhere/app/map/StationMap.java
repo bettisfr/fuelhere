@@ -240,6 +240,19 @@ public final class StationMap {
     }
 
     /** Queries the visible area again, for example after new prices arrive. */
+    /** How eagerly stations whose price labels would cover each other are grouped; normal by default. */
+    public static MapClusters.Grouping grouping(android.content.Context context) {
+        String saved = context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+                .getString("grouping", null);
+        for (MapClusters.Grouping each : MapClusters.Grouping.values()) if (each.name().equals(saved)) return each;
+        return MapClusters.Grouping.NORMAL;
+    }
+
+    public static void saveGrouping(android.content.Context context, MapClusters.Grouping grouping) {
+        context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE).edit()
+                .putString("grouping", grouping.name()).apply();
+    }
+
     public void reload() {
         listedBrands = null;
         double[] area = viewport;
@@ -470,7 +483,7 @@ public final class StationMap {
         double average = displayCurrency == null ? Double.NaN : comparison.average(displayCurrency);
         if (chosen.belowAverage()) stations = stations.stream().filter(comparison::belowAverage).collect(java.util.stream.Collectors.toList());
         MapClusters.Result result = MapClusters.buildWithStationFilter(stations, zoom,
-                station -> displayCurrency != null && comparison.eligible(station));
+                station -> displayCurrency != null && comparison.eligible(station), grouping(activity));
         DateTimeFormatter day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                 .withZone(ZoneId.of("Europe/Rome"));
         boolean withHours = zoom >= HOURS_ZOOM && result.singles().size() <= HOURS_LIMIT;

@@ -47,6 +47,13 @@
                     android:layout_height="wrap_content"
                     app:rowTitle="@string/app_language"
                     app:showArrow="true" />
+
+                <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/group_nearby"
+                    app:showArrow="true" />
             </LinearLayout>
 
             <TextView

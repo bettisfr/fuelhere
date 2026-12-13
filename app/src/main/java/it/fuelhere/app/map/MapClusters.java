@@ -18,10 +18,19 @@ public final class MapClusters {
     /** The side of a grouping cell, in screen pixels at the map's zoom. */
     static final double CELL_PIXELS = 110;
     /**
-     * Two price labels closer than this, in screen pixels, would cover each other badly; a label is about 64 by
-     * 40, so labels that only touch or overlap a little stay apart.
+     * How eagerly labels are grouped, a choice in the settings. A label is about 64 by 40 screen pixels; two
+     * labels closer than a level's distances are grouped.
      */
-    static final double LABEL_WIDTH = 44, LABEL_HEIGHT = 28;
+    public enum Grouping {
+        OFF(0, 0), LIGHT(28, 18), NORMAL(44, 28), STRONG(66, 46);
+
+        final double width, height;
+
+        Grouping(double width, double height) {
+            this.width = width;
+            this.height = height;
+        }
+    }
     /** From this zoom on every station is drawn one by one. */
     public static final double ALL_SINGLES_ZOOM = 16;
 
@@ -38,8 +47,21 @@ public final class MapClusters {
 
     public static Result buildWithStationFilter(List<MapStation> stations, double zoom,
                                                 java.util.function.Predicate<MapStation> eligible) {
+        return buildWithStationFilter(stations, zoom, eligible, Grouping.NORMAL);
+    }
+
+    /**
+     * As above, grouping overlapping labels as eagerly as {@code grouping} says; with {@link Grouping#OFF} stations
+     * are grouped only when there are too many in view to draw one by one.
+     */
+    public static Result buildWithStationFilter(List<MapStation> stations, double zoom,
+                                                java.util.function.Predicate<MapStation> eligible,
+                                                Grouping grouping) {
         if (zoom >= ALL_SINGLES_ZOOM) return new Result(stations, List.of());
-        if (stations.size() <= SINGLES) return byOverlap(stations, zoom, eligible);
+        if (stations.size() <= SINGLES) {
+            return grouping == Grouping.OFF ? new Result(stations, List.of())
+                    : byOverlap(stations, zoom, eligible, grouping);
+        }
         double middle = 0;
         for (MapStation station : stations) middle += station.latitude();
         middle /= stations.size();
@@ -57,7 +79,7 @@ public final class MapClusters {
 
     /** Groups stations whose labels would overlap; the cheapest station of each group is placed first. */
     private static Result byOverlap(List<MapStation> stations, double zoom,
-                                    java.util.function.Predicate<MapStation> eligible) {
+                                    java.util.function.Predicate<MapStation> eligible, Grouping grouping) {
         double scale = 256 * Math.pow(2, zoom);
         List<MapStation> ordered = new ArrayList<>(stations);
         ordered.sort(java.util.Comparator.comparingDouble(
@@ -70,7 +92,9 @@ public final class MapClusters {
             double y = -Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI) * scale;
             int joined = -1;
             for (int i = 0; i < seeds.size() && joined < 0; i++) {
-                if (Math.abs(seeds.get(i)[0] - x) < LABEL_WIDTH && Math.abs(seeds.get(i)[1] - y) < LABEL_HEIGHT) joined = i;
+                if (Math.abs(seeds.get(i)[0] - x) < grouping.width && Math.abs(seeds.get(i)[1] - y) < grouping.height) {
+                    joined = i;
+                }
             }
             if (joined >= 0) {
                 groups.get(joined).add(station);

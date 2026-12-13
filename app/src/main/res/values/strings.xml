@@ -168,4 +168,9 @@
     <string name="map_price_old">Price over 7 days old</string>
     <string name="map_greece_estimate">Indicative price · the source may use regional averages</string>
     <string name="map_road_unknown">Road type unavailable for this station</string>
+    <string name="group_nearby">Group on the map</string>
+    <string name="group_off">Off</string>
+    <string name="group_light">Light</string>
+    <string name="group_normal">Normal</string>
+    <string name="group_strong">Strong</string>
 </resources>

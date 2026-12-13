@@ -40,6 +40,14 @@ public class MapClustersTest {
         assertEquals(1, result.clusters().size());
         assertEquals(2, result.clusters().get(0).count());
         assertEquals(1.85, result.clusters().get(0).lowest(), 1e-9);
+        // With grouping off they stay apart; the strong level also takes in stations about 700 m (some 50 pixels) apart.
+        assertEquals(3, MapClusters.buildWithStationFilter(stations, 13, s -> true, MapClusters.Grouping.OFF)
+                .singles().size());
+        List<MapStation> near = List.of(station(1, 43.07, 12.55, 1.9), station(2, 43.07, 12.5585, 1.8));
+        assertEquals(2, MapClusters.buildWithStationFilter(near, 13, s -> true, MapClusters.Grouping.NORMAL)
+                .singles().size());
+        assertEquals(1, MapClusters.buildWithStationFilter(near, 13, s -> true, MapClusters.Grouping.STRONG)
+                .clusters().size());
         // Close up they separate.
         assertEquals(2, MapClusters.build(stations.subList(0, 2), 17, price -> true).singles().size());
     }

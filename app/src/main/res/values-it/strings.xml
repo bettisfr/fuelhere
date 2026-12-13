@@ -158,4 +158,9 @@
     <string name="map_price_old">Prezzo di oltre 7 giorni fa</string>
     <string name="map_greece_estimate">Prezzo indicativo · la fonte può usare medie regionali</string>
     <string name="map_road_unknown">Tipo di strada non disponibile per questo distributore</string>
+    <string name="group_nearby">Raggruppa sulla mappa</string>
+    <string name="group_off">No</string>
+    <string name="group_light">Leggero</string>
+    <string name="group_normal">Normale</string>
+    <string name="group_strong">Forte</string>
 </resources>
