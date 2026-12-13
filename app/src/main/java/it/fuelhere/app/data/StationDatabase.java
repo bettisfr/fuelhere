@@ -188,7 +188,8 @@ public final class StationDatabase extends SQLiteOpenHelper {
             while (rows.moveToNext()) {
                 boolean priced = !rows.isNull(8);
                 stations.add(new MapStation(rows.getLong(0), rows.getDouble(1), rows.getDouble(2), rows.getString(3),
-                        rows.getString(4), rows.getString(5), rows.getString(6), rows.getInt(7) == 1,
+                        PlainCase.of(rows.getString(4)), PlainCase.of(rows.getString(5)),
+                        PlainCase.of(rows.getString(6)), rows.getInt(7) == 1,
                         priced ? rows.getDouble(8) : Double.NaN, priced && rows.getInt(9) == 1,
                         priced ? rows.getLong(10) : 0));
             }
