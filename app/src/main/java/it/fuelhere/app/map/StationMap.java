@@ -317,9 +317,8 @@ public final class StationMap {
                 }
                 item.put("lat", station.latitude());
                 item.put("lng", station.longitude());
-                Brands.Brand brand = Brands.of(station.brand());
-                item.put("brand", brand.name() != null ? brand.name() : activity.getString(R.string.brand_unbranded));
-                item.put("brandColor", brand.color());
+                String brand = Brands.name(station.brand());
+                item.put("brand", brand != null ? brand : activity.getString(R.string.brand_unbranded));
                 item.put("name", station.name());
                 item.put("address", station.address() + ", " + station.municipality());
                 item.put("motorway", station.motorway());

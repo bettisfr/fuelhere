@@ -3,39 +3,24 @@ package it.fuelhere.app.map;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * A short name and a colour for each brand of the registry, so a station's marker can be recognised at a glance
- * without reproducing any logo. Brands not listed keep their name and get a steady colour from it.
- */
+/** A short display name for each brand of the registry, to fit a station's marker. */
 public final class Brands {
-    /** {@code name} is null for unbranded stations ("pompe bianche"); {@code color} is #rrggbb. */
-    public record Brand(String name, String color) {}
-
-    private static final Map<String, Brand> KNOWN = Map.ofEntries(
-            Map.entry("agip eni", new Brand("Eni", "#ffd100")),
-            Map.entry("eni", new Brand("Eni", "#ffd100")),
-            Map.entry("api-ip", new Brand("IP", "#0067b1")),
-            Map.entry("ip", new Brand("IP", "#0067b1")),
-            Map.entry("q8", new Brand("Q8", "#0a3d91")),
-            Map.entry("esso", new Brand("Esso", "#e4002b")),
-            Map.entry("tamoil", new Brand("Tamoil", "#f26522")),
-            Map.entry("shell", new Brand("Shell", "#ffd500")),
-            Map.entry("lukoil", new Brand("Lukoil", "#e31e24")),
-            Map.entry("conad", new Brand("Conad", "#e30613")),
-            Map.entry("repsol", new Brand("Repsol", "#ff8200")),
-            Map.entry("totalenergies", new Brand("TotalEnergies", "#ed0000")),
-            Map.entry("pompe bianche", new Brand(null, "#8a9593")));
-    private static final String[] PALETTE = {"#2e7d6b", "#6a4c93", "#b5651d", "#1f6fa8", "#8e3b5a", "#4f7a28",
-            "#a0522d", "#3d5a80"};
+    private static final Map<String, String> KNOWN = Map.ofEntries(
+            Map.entry("agip eni", "Eni"), Map.entry("eni", "Eni"), Map.entry("api-ip", "IP"), Map.entry("ip", "IP"),
+            Map.entry("q8", "Q8"), Map.entry("esso", "Esso"), Map.entry("tamoil", "Tamoil"), Map.entry("shell", "Shell"),
+            Map.entry("lukoil", "Lukoil"), Map.entry("conad", "Conad"), Map.entry("repsol", "Repsol"),
+            Map.entry("totalenergies", "TotalEnergies"));
+    private static final String UNBRANDED = "pompe bianche";
 
     private Brands() {}
 
-    public static Brand of(String registryName) {
-        if (registryName == null || registryName.isBlank()) return new Brand(null, PALETTE[0]);
+    /** The name to show, or null for unbranded stations ("pompe bianche"). */
+    public static String name(String registryName) {
+        if (registryName == null || registryName.isBlank()) return null;
         String key = registryName.trim().toLowerCase(Locale.ROOT);
-        Brand known = KNOWN.get(key);
-        if (known != null) return known;
-        return new Brand(displayName(registryName.trim()), PALETTE[Math.floorMod(key.hashCode(), PALETTE.length)]);
+        if (key.equals(UNBRANDED)) return null;
+        String known = KNOWN.get(key);
+        return known != null ? known : displayName(registryName.trim());
     }
 
     /** "KEROPETROL" reads as "Keropetrol"; names already in mixed case stay as the registry spells them. */

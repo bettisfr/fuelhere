@@ -7,24 +7,21 @@ import org.junit.Test;
 
 public class BrandsTest {
     @Test public void shortensTheMainBrands() {
-        assertEquals("Eni", Brands.of("Agip Eni").name());
-        assertEquals("#ffd100", Brands.of("Agip Eni").color());
-        assertEquals("IP", Brands.of("Api-Ip").name());
-        assertEquals("Q8", Brands.of(" q8 ").name());
-        assertEquals("Tamoil", Brands.of("Tamoil").name());
+        assertEquals("Eni", Brands.name("Agip Eni"));
+        assertEquals("IP", Brands.name("Api-Ip"));
+        assertEquals("Q8", Brands.name(" q8 "));
+        assertEquals("Tamoil", Brands.name("Tamoil"));
     }
 
     @Test public void unbrandedStationsHaveNoName() {
-        assertNull(Brands.of("Pompe Bianche").name());
-        assertNull(Brands.of("").name());
+        assertNull(Brands.name("Pompe Bianche"));
+        assertNull(Brands.name(""));
     }
 
-    @Test public void otherBrandsKeepTheirNameAndASteadyColour() {
-        assertEquals("Keropetrol", Brands.of("KEROPETROL").name());
-        assertEquals("Sarni Oil", Brands.of("Sarni Oil").name());
-        assertEquals("BC", Brands.of("BC").name());
-        assertEquals("Ego", Brands.of("Ego").name());
-        assertEquals(Brands.of("Europam").color(), Brands.of("Europam").color());
+    @Test public void otherBrandsKeepTheirName() {
+        assertEquals("Keropetrol", Brands.name("KEROPETROL"));
+        assertEquals("Sarni Oil", Brands.name("Sarni Oil"));
+        assertEquals("BC", Brands.name("BC"));
         assertEquals("San Marco Petroli", Brands.displayName("SAN MARCO PETROLI"));
     }
 }

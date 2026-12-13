@@ -75,12 +75,10 @@ function pinIcon(station) {
     const valueClass = !priced ? 'empty' : station.band >= 0 ? 'band' + station.band : 'suspect';
     box.append(element('div', 'value ' + valueClass, priced ? station.price : '–'));
     const brand = element('div', 'brand');
-    const dot = element('i', 'dot');
-    dot.style.background = station.brandColor;
-    brand.append(dot, element('span', null, station.brand));
+    // Open, closed or undeclared now; hollow until the station's hours are fetched.
+    brand.append(element('i', 'led ' + (station.open || 'none')), element('span', null, station.brand));
     box.append(brand);
     pin.append(box, element('div', 'tip'));
-    if (station.open) pin.append(element('i', 'led ' + station.open));
     return L.divIcon({className: 'pin-anchor', html: pin, iconSize: [0, 0], iconAnchor: [0, 0]});
 }
 
