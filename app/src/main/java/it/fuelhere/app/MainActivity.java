@@ -158,6 +158,14 @@ public final class MainActivity extends Activity {
         }
         if (Double.isNaN(latitude)) {
             SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+            // Start where the phone was last time, already close up; the new fix then moves the map.
+            if (prefs.contains("lastLatitude")) {
+                latitude = Double.longBitsToDouble(prefs.getLong("lastLatitude", 0));
+                longitude = Double.longBitsToDouble(prefs.getLong("lastLongitude", 0));
+                placeName = prefs.getString("lastPlace", null);
+                locationState = LocationState.FOUND;
+                stationMap.setLocation(latitude, longitude);
+            }
             currentLocation(!prefs.getBoolean("askedForLocation", false));
         } else {
             locationState = LocationState.FOUND;
@@ -198,6 +206,14 @@ public final class MainActivity extends Activity {
         if (requestCode == LOCATION_PERMISSION) currentLocation(false);
     }
 
+    /** Keeps the phone's last position and its name, so the next start opens the map there. */
+    private void rememberLocation() {
+        getPreferences(MODE_PRIVATE).edit()
+                .putLong("lastLatitude", Double.doubleToRawLongBits(latitude))
+                .putLong("lastLongitude", Double.doubleToRawLongBits(longitude))
+                .putString("lastPlace", placeName).apply();
+    }
+
     private void currentLocation(boolean askPermission) {
         phoneLocation.cancel();
         if (!phoneLocation.hasPermission()) {
@@ -211,7 +227,8 @@ public final class MainActivity extends Activity {
             }
             return;
         }
-        locationState = LocationState.FINDING;
+        // With a position already shown, keep it while the new fix comes.
+        if (locationState != LocationState.FOUND) locationState = LocationState.FINDING;
         render();
         phoneLocation.request(fix -> {
             latitude = fix.latitude();
@@ -221,14 +238,16 @@ public final class MainActivity extends Activity {
             locationState = LocationState.FOUND;
             stationMap.setLocation(latitude, longitude);
             stationMap.centerOn(latitude, longitude);
+            rememberLocation();
             render();
             refreshList();
             phoneLocation.resolve(latitude, longitude, appLocale(), place -> {
                 placeName = place.name();
+                rememberLocation();
                 render();
             });
         }, () -> {
-            locationState = LocationState.UNAVAILABLE;
+            if (locationState != LocationState.FOUND) locationState = LocationState.UNAVAILABLE;
             render();
         });
     }
