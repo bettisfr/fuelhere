@@ -14,6 +14,7 @@
     <color name="fuel_text">#1f2b2a</color>
     <color name="fuel_muted">#4f615e</color>
     <color name="fuel_accent">#1d6b62</color>
+    <color name="fuel_on_accent">#ffffff</color>
     <color name="fuel_header">#d9ebe7</color>
     <color name="fuel_selected">#d3ebe6</color>
     <color name="fuel_subtle">#eef4f2</color>

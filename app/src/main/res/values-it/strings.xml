@@ -57,10 +57,10 @@
     <string name="roads_no_highways">Escludi autostrade</string>
     <string name="roads_highways_only">Solo autostrade</string>
     <string name="price_title">Prezzo</string>
-    <string name="filter_below_average">Solo sotto la media della zona in vista</string>
-    <string name="filter_recent">Nascondi prezzi più vecchi di 7 giorni</string>
+    <string name="filter_below_average">Sotto la media</string>
+    <string name="filter_recent">Solo ultimi 7 giorni</string>
     <string name="hours_title">Orari</string>
-    <string name="filter_hide_closed">Nascondi i chiusi (con la mappa ingrandita)</string>
+    <string name="filter_hide_closed">Nascondi i chiusi</string>
     <string name="brands_title">Marchi</string>
     <string name="brands_all">Tutti i marchi</string>
     <string name="brands_other">Altri marchi</string>
@@ -68,7 +68,7 @@
     <string name="filters_reset">Azzera</string>
     <string name="filter_label_more">%1$s · +%2$d</string>
     <string name="directions">Indicazioni stradali</string>
-    <string name="map_average">Media %1$s €</string>
+    <string name="map_average">Media %1$s €</string>
     <string name="favorite_add">Aggiungi ai preferiti</string>
     <string name="favorite_remove">Rimuovi dai preferiti</string>
     <string name="tab_nearest">Più vicini</string>
@@ -82,6 +82,9 @@
     <string name="show_on_map">Mostra sulla mappa</string>
     <string name="distance_m">%1$d m</string>
     <string name="distance_km">%1$s km</string>
+    <string name="filters_apply">Applica</string>
+    <string name="directions_short">Indicazioni</string>
+    <string name="show_on_map_short">Sulla mappa</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>

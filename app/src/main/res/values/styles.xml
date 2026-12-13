@@ -120,6 +120,55 @@
         <item name="android:textColor">@color/fuel_accent</item>
     </style>
 
+    <!-- Panels rising from the bottom: title, section headings, choices, tags and buttons. -->
+    <style name="FuelText.SheetTitle">
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+    </style>
+    <style name="FuelText.SheetSection">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/fuel_muted</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="FuelText.ChoiceChip">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/fuel_choice_text</item>
+        <item name="android:background">@drawable/fuel_choice_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">38dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="FuelText.Tag">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/fuel_muted</item>
+        <item name="android:background">@drawable/fuel_tag</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+    </style>
+    <style name="FuelText.FilledButton">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/fuel_on_accent</item>
+        <item name="android:background">@drawable/fuel_button_filled</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+    </style>
+    <style name="FuelText.OutlinedButton" parent="FuelText.FilledButton">
+        <item name="android:textColor">@color/fuel_accent</item>
+        <item name="android:background">@drawable/fuel_button_outlined</item>
+    </style>
+
     <style name="FuelText.MapStatus">
         <item name="android:textSize">@dimen/fuel_text_callout</item>
         <item name="android:textColor">@color/fuel_text</item>
