@@ -39,11 +39,18 @@ public record MapFilter(Roads roads, boolean belowAverage, boolean recentOnly, S
      * by one; any other brand counts as {@link #OTHER_BRANDS}. {@code now} is in epoch seconds.
      */
     public List<MapStation> keep(List<MapStation> stations, Set<String> listedBrands, long now) {
+        return keep(stations, listedBrands, now, station -> true);
+    }
+
+    public List<MapStation> keep(List<MapStation> stations, Set<String> listedBrands, long now,
+                                 java.util.function.Predicate<MapStation> roadTypeKnown) {
         if (roads == Roads.ALL && brands.isEmpty() && !recentOnly) return stations;
         List<MapStation> kept = new ArrayList<>(stations.size());
         for (MapStation station : stations) {
-            if (roads == Roads.NO_HIGHWAYS && station.highway()) continue;
-            if (roads == Roads.HIGHWAYS_ONLY && !station.highway()) continue;
+            if (roads != Roads.ALL && roadTypeKnown.test(station)) {
+                if (roads == Roads.NO_HIGHWAYS && station.highway()) continue;
+                if (roads == Roads.HIGHWAYS_ONLY && !station.highway()) continue;
+            }
             if (!brands.isEmpty()) {
                 String brand = station.brand() == null ? "" : station.brand();
                 String key = listedBrands.contains(brand) ? brand : OTHER_BRANDS;

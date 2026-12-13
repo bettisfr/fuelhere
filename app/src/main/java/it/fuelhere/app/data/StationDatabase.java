@@ -16,7 +16,7 @@ import java.util.Set;
 /** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
 public final class StationDatabase extends SQLiteOpenHelper {
     private static final String NAME = "stations.db";
-    private static final int VERSION = 5;
+    private static final int VERSION = 6;
 
     /** Fills a table inside an open transaction; an exception rolls the whole import back. */
     public interface Import {
@@ -67,7 +67,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
         db.execSQL("INSERT OR REPLACE INTO history SELECT station_id, ?, type, self, MIN(price)"
                 + " FROM price WHERE station_id IN (SELECT id FROM tracked) GROUP BY station_id,type,self",
                 new Object[]{day});
-        db.execSQL("DELETE FROM history WHERE day < ?", new Object[]{day - 730});
+        db.execSQL("DELETE FROM history WHERE day < ?", new Object[]{day - 1460});
     }
 
     public void track(long id) {
@@ -120,6 +120,8 @@ public final class StationDatabase extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion >= 3) {
             if (oldVersion == 3) createHistory(db);
+            // Older versions may have pruned rows while retaining markers that block a reimport.
+            db.execSQL("DELETE FROM meta WHERE key LIKE 'history:%' OR key LIKE 'daily:%'");
             createHours(db);
             return;
         }

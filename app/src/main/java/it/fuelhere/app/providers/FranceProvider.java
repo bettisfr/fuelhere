@@ -47,7 +47,7 @@ public final class FranceProvider implements StationProvider {
     }
 
     @Override public Source source() {
-        return new Source("Prix des carburants (France)", "EUR");
+        return new Source("Prix des carburants (France)", "EUR", false, true, false);
     }
 
     @Override public Bounds coverage() {

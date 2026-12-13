@@ -64,7 +64,7 @@ public final class PortugalProvider implements StationProvider {
     }
 
     @Override public Source source() {
-        return new Source("DGEG · Portugal", "EUR");
+        return new Source("DGEG · Portugal", "EUR", false, true, false);
     }
 
     @Override public boolean needsRefresh(FuelType fuel, FuelMode mode) {

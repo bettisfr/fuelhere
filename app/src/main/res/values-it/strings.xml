@@ -117,7 +117,7 @@
     <string name="history">Storico prezzi</string>
     <string name="history_days">%1$dg</string>
     <string name="history_best">Minore</string>
-    <string name="history_note">Il tratteggio collega le rilevazioni quando mancano dati. Le statistiche usano solo i prezzi rilevati.</string>
+    <string name="history_note">Il tratteggio collega le rilevazioni quando mancano dati. Le statistiche usano solo i prezzi rilevati. Per il confronto si scarica anche il periodo precedente.</string>
     <string name="history_archive">Aggiornamento storico</string>
     <string name="history_empty">Nessun prezzo per questo periodo e servizio.</string>
     <string name="history_summary">Prezzi disponibili per %1$d giorni su %2$d · %6$s\nMin %3$.3f   Media %4$.3f   Max %5$.3f\nMediana %7$.3f   Dev. standard %8$.3f</string>
@@ -150,4 +150,5 @@
     <string name="pumperly_credit">Prezzi europei · Pumperly e fonti dei dati</string>
     <string name="map_price_old">Prezzo di oltre 7 giorni fa</string>
     <string name="map_greece_estimate">Prezzo indicativo · la fonte può usare medie regionali</string>
+    <string name="map_road_unknown">Tipo di strada non disponibile per questo distributore</string>
 </resources>

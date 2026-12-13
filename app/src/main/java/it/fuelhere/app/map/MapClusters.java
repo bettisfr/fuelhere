@@ -25,6 +25,11 @@ public final class MapClusters {
 
     /** Groups {@code stations}; a group's lowest price counts only prices {@code plausible} accepts. */
     public static Result build(List<MapStation> stations, double zoom, java.util.function.DoublePredicate plausible) {
+        return buildWithStationFilter(stations, zoom, station -> plausible.test(station.price()));
+    }
+
+    public static Result buildWithStationFilter(List<MapStation> stations, double zoom,
+                                                java.util.function.Predicate<MapStation> eligible) {
         if (stations.size() <= SINGLES) return new Result(stations, List.of());
         double middle = 0;
         for (MapStation station : stations) middle += station.latitude();
@@ -49,7 +54,7 @@ public final class MapClusters {
             for (MapStation station : cell) {
                 latitude += station.latitude();
                 longitude += station.longitude();
-                if (station.priced() && plausible.test(station.price()) && !(station.price() >= lowest)) {
+                if (station.priced() && eligible.test(station) && !(station.price() >= lowest)) {
                     lowest = station.price();
                 }
             }

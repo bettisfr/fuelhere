@@ -18,9 +18,14 @@ public interface StationProvider {
         }
     }
 
-    record Source(String name, String currency, boolean observationDate) {
+    record Source(String name, String currency, boolean observationDate, boolean roadTypeKnown,
+                  boolean indicativePrices) {
+        public Source(String name, String currency, boolean observationDate) {
+            this(name, currency, observationDate, false, false);
+        }
+
         public Source(String name, String currency) {
-            this(name, currency, false);
+            this(name, currency, false, false, false);
         }
     }
 

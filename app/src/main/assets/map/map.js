@@ -237,6 +237,7 @@ function popup(station) {
         box.append(hours);
     }
     if (station.priceNote) box.append(element('div', 'popup-small', station.priceNote));
+    if (station.roadNote) box.append(element('div', 'popup-small', station.roadNote));
     if (station.source) box.append(element('div', 'popup-small', station.source));
     const directions = element('button', 'button filled', station.directionsText);
     directions.addEventListener('click', () =>

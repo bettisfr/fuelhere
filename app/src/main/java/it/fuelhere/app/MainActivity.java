@@ -34,7 +34,7 @@ import it.fuelhere.app.data.MapStation;
 import it.fuelhere.app.data.OpeningHours;
 import it.fuelhere.app.data.StationLists;
 import it.fuelhere.app.map.Brands;
-import it.fuelhere.app.map.PlausiblePrices;
+import it.fuelhere.app.map.PriceComparison;
 import it.fuelhere.app.providers.MimitHours;
 import it.fuelhere.app.ui.LivePriceText;
 import it.fuelhere.app.ui.HistorySheet;
@@ -750,14 +750,22 @@ public final class MainActivity extends Activity {
                 double dLon = dLat / Math.cos(Math.toRadians(lat));
                 List<MapStation> stations = db.stationsIn(lat - dLat, lon - dLon, lat + dLat, lon + dLon, type, prices);
                 java.util.Set<String> listed = new java.util.HashSet<>(db.mainBrands(StationMap.LISTED_BRAND_MINIMUM));
-                stations = chosen.keep(stations, listed, System.currentTimeMillis() / 1000);
-                double[] priced = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
-                PlausiblePrices believable = new PlausiblePrices(priced);
-                double mean = java.util.Arrays.stream(believable.filter(priced)).average().orElse(Double.NaN);
+                long now = System.currentTimeMillis() / 1000;
+                stations = chosen.keep(stations, listed, now);
+                PriceComparison comparison = new PriceComparison(stations, java.util.Map.of(), now);
+                double mean = comparison.average("EUR");
                 if (!Double.isNaN(mean)) average = getString(R.string.map_average, String.format(appLocale(), "%.3f", mean));
-                if (chosen.belowAverage()) stations = MapFilter.belowAverage(stations, believable::test);
-                rows = which == Tab.NEAREST ? StationLists.nearest(stations, lat, lon, km, LIST_SIZE)
-                        : StationLists.cheapest(stations, lat, lon, km, LIST_SIZE, believable::test);
+                if (chosen.belowAverage()) {
+                    stations = stations.stream().filter(comparison::belowAverage)
+                            .collect(java.util.stream.Collectors.toList());
+                }
+                if (which == Tab.NEAREST) {
+                    rows = StationLists.nearest(stations, lat, lon, km, LIST_SIZE);
+                } else {
+                    List<MapStation> comparable = stations.stream().filter(comparison::eligible)
+                            .collect(java.util.stream.Collectors.toList());
+                    rows = StationLists.cheapest(comparable, lat, lon, km, LIST_SIZE, price -> true);
+                }
             }
             List<StationLists.Ranked> result = rows;
             String resultAverage = average;

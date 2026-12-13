@@ -74,7 +74,7 @@ public final class PumperlyProvider implements StationProvider {
     private PumperlyProvider(File directory, Country country) {
         this.directory = directory;
         this.country = country;
-        source = new Source(country.upstream() + " · Pumperly", country.currency(), true);
+        source = new Source(country.upstream() + " · Pumperly", country.currency(), true, false, "GR".equals(country.code()));
     }
 
     public static List<StationProvider> europeanProviders(File directory) {

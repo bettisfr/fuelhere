@@ -191,7 +191,8 @@ public final class HistorySheet {
     private void sync(int request, int days) {
         if (!active(request)) return;
         int failed = 0;
-        LocalDate first = today.minusDays(days - 1L);
+        int comparisonDays = days * 2;
+        LocalDate first = today.minusDays(comparisonDays - 1L);
         try {
             // A live lookup is an observation for today, never for earlier days.
             List<FuelPrice> current = new ArrayList<>();
@@ -206,7 +207,7 @@ public final class HistorySheet {
             android.util.Log.w("FuelHere", "Current prices unavailable", error);
         }
 
-        List<LocalDate> quarters = MimitArchive.quarters(today, days);
+        List<LocalDate> quarters = MimitArchive.quarters(today, comparisonDays);
         for (int i = 0; i < quarters.size(); i++) {
             if (!active(request)) return;
             LocalDate start = quarters.get(i);
@@ -227,10 +228,12 @@ public final class HistorySheet {
         }
         if (!active(request)) return;
         try {
-            var known = db.history(id, type, FuelMode.LOWEST);
             List<LocalDate> missing = new ArrayList<>();
             for (LocalDate day : DailyPrices.dates(first, today)) {
-                if (!known.containsKey(day.toEpochDay()) && db.meta("daily:" + id + ":" + day) == null)
+                if (!active(request)) return;
+                LocalDate quarter = day.withDayOfMonth(1).minusMonths((day.getMonthValue() - 1) % 3);
+                if (db.meta("history:" + id + ":" + quarter) != null) continue;
+                if (db.meta("daily:" + id + ":" + day) == null)
                     missing.add(day);
             }
             for (int i = 0; i < missing.size(); i++) {

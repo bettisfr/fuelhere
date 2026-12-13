@@ -72,6 +72,14 @@ public final class StationMap {
     private final WebView web;
     private final StationDatabase db;
     private final List<StationProvider> foreignProviders;
+    private final java.util.concurrent.ThreadPoolExecutor mapReads = mapPool(1);
+    private final java.util.concurrent.ThreadPoolExecutor mapDownloads = mapPool(3);
+
+    private static java.util.concurrent.ThreadPoolExecutor mapPool(int threads) {
+        return new java.util.concurrent.ThreadPoolExecutor(threads, threads, 0,
+                java.util.concurrent.TimeUnit.MILLISECONDS, new java.util.concurrent.LinkedBlockingQueue<>());
+    }
+
     private final AtomicInteger generation = new AtomicInteger();
     private final Locale locale;
     /**
@@ -242,6 +250,10 @@ public final class StationMap {
         generation.incrementAndGet();
         main.removeCallbacks(retryHours);
         hoursPool.shutdownNow();
+        synchronized (mapDownloads) {
+            mapReads.shutdownNow();
+            mapDownloads.shutdownNow();
+        }
         web.destroy();
     }
 
@@ -289,48 +301,63 @@ public final class StationMap {
     }
 
     private void query(double[] area) {
-        int request = generation.incrementAndGet();
-        FuelType type = fuel;
-        FuelMode prices = mode;
-        MapFilter chosen = filter;
-        Background.IO.execute(() -> {
+        synchronized (mapDownloads) {
+            if (mapReads.isShutdown()) return;
+            int request = generation.incrementAndGet();
+            FuelType type = fuel;
+            FuelMode prices = mode;
+            MapFilter chosen = filter;
+            mapReads.getQueue().clear();
+            mapDownloads.getQueue().clear();
+            mapReads.execute(() -> loadViewport(request, area, type, prices, chosen));
+        }
+    }
+
+    private void loadViewport(int request, double[] area, FuelType type, FuelMode prices, MapFilter chosen) {
+        if (request != generation.get()) return;
+        Set<String> listed = listedBrands;
+        if (listed == null) listedBrands = listed = new java.util.HashSet<>(db.mainBrands(LISTED_BRAND_MINIMUM));
+        // A margin around the view keeps stations at the edges from popping in while panning.
+        double latMargin = (area[2] - area[0]) * 0.15;
+        double lonMargin = (area[3] - area[1]) * 0.15;
+        var bounds = new StationProvider.Bounds(area[0] - latMargin, area[1] - lonMargin,
+                area[2] + latMargin, area[3] + lonMargin);
+        List<MapStation> local = db.stationsIn(bounds.south(), bounds.west(),
+                bounds.north(), bounds.east(), type, prices);
+        Map<StationProvider, List<MapStation>> foreign = new java.util.LinkedHashMap<>();
+        List<StationProvider> refresh = new ArrayList<>();
+        for (StationProvider provider : foreignProviders) {
             if (request != generation.get()) return;
-            Set<String> listed = listedBrands;
-            if (listed == null) listedBrands = listed = new java.util.HashSet<>(db.mainBrands(LISTED_BRAND_MINIMUM));
-            // A margin around the view keeps stations at the edges from popping in while panning.
-            double latMargin = (area[2] - area[0]) * 0.15;
-            double lonMargin = (area[3] - area[1]) * 0.15;
-            var bounds = new StationProvider.Bounds(area[0] - latMargin, area[1] - lonMargin,
-                    area[2] + latMargin, area[3] + lonMargin);
-            List<MapStation> local = db.stationsIn(bounds.south(), bounds.west(),
-                    bounds.north(), bounds.east(), type, prices);
-            Map<StationProvider, List<MapStation>> foreign = new java.util.LinkedHashMap<>();
-            List<StationProvider> refresh = new ArrayList<>();
-            for (StationProvider provider : foreignProviders) {
-                if (request != generation.get()) return;
-                if (!provider.coverage().intersects(bounds)) continue;
-                foreign.put(provider, provider.cachedStations(bounds, type, prices));
-                if (provider.needsRefresh(type, prices)) refresh.add(provider);
-            }
-            showLoading(request, !refresh.isEmpty());
-            Payload data = publish(request, local, foreign, listed, area[4], chosen, type, prices);
-            try {
-                for (StationProvider provider : refresh) {
+            if (!provider.coverage().intersects(bounds)) continue;
+            foreign.put(provider, provider.cachedStations(bounds, type, prices));
+            if (provider.needsRefresh(type, prices)) refresh.add(provider);
+        }
+        showLoading(request, !refresh.isEmpty());
+        Payload data = publish(request, local, foreign, listed, area[4], chosen, type, prices);
+        fetchHours(data.missingHours(), request);
+        if (refresh.isEmpty()) return;
+        Set<String> brands = listed;
+        AtomicInteger remaining = new AtomicInteger(refresh.size());
+        synchronized (mapDownloads) {
+            if (request != generation.get() || mapDownloads.isShutdown()) return;
+            for (StationProvider provider : refresh) {
+                mapDownloads.execute(() -> {
                     if (request != generation.get()) return;
                     try {
                         List<MapStation> updated = provider.stations(bounds, type, prices);
-                        if (!updated.equals(foreign.put(provider, updated))) {
-                            data = publish(request, local, foreign, listed, area[4], chosen, type, prices);
+                        synchronized (foreign) {
+                            if (request == generation.get() && !updated.equals(foreign.put(provider, updated))) {
+                                publish(request, local, foreign, brands, area[4], chosen, type, prices);
+                            }
                         }
                     } catch (Exception error) {
                         android.util.Log.w("FuelHere", "Foreign station data unavailable", error);
+                    } finally {
+                        if (remaining.decrementAndGet() == 0) showLoading(request, false);
                     }
-                }
-            } finally {
-                if (!refresh.isEmpty()) showLoading(request, false);
+                });
             }
-            fetchHours(data.missingHours(), request);
-        });
+        }
     }
 
     private void showLoading(int request, boolean loading) {
@@ -349,7 +376,10 @@ public final class StationMap {
             for (MapStation station : entry.getValue()) sources.put(station.id(), source);
             stations.addAll(entry.getValue());
         }
-        stations = chosen.keep(stations, listed, System.currentTimeMillis() / 1000);
+        stations = chosen.keep(stations, listed, System.currentTimeMillis() / 1000, station -> {
+            StationProvider.Source source = sources.get(station.id());
+            return source == null || source.roadTypeKnown();
+        });
         Payload data = json(stations, sources, zoom, chosen, type, prices);
         activity.runOnUiThread(() -> {
             if (request != generation.get() || activity.isDestroyed()) return;
@@ -430,20 +460,17 @@ public final class StationMap {
 
     private Payload json(List<MapStation> stations, Map<Long, StationProvider.Source> sources,
                          double zoom, MapFilter chosen, FuelType type, FuelMode service) {
+        long now = System.currentTimeMillis() / 1000;
+        PriceComparison comparison = new PriceComparison(stations, sources, now);
         Set<String> currencies = new java.util.HashSet<>();
         for (MapStation station : stations) {
-            if (station.priced()) currencies.add(currency(sources.get(station.id())));
+            if (comparison.eligible(station)) currencies.add(comparison.currency(station));
         }
-        boolean mixed = currencies.size() > 1;
-        String displayCurrency = currencies.isEmpty() ? "EUR" : currencies.iterator().next();
-        double[] prices = stations.stream().filter(MapStation::priced).mapToDouble(MapStation::price).toArray();
-        PlausiblePrices plausible = new PlausiblePrices(prices);
-        double[] believable = mixed ? new double[0] : plausible.filter(prices);
-        PriceBands bands = new PriceBands(believable);
-        double average = java.util.Arrays.stream(believable).average().orElse(Double.NaN);
-        // The colors keep comparing with every station in view; the filter only hides the dearer half.
-        if (chosen.belowAverage() && !mixed) stations = MapFilter.belowAverage(stations, plausible::test);
-        MapClusters.Result result = MapClusters.build(stations, zoom, value -> !mixed && plausible.test(value));
+        String displayCurrency = currencies.size() == 1 ? currencies.iterator().next() : null;
+        double average = displayCurrency == null ? Double.NaN : comparison.average(displayCurrency);
+        if (chosen.belowAverage()) stations = stations.stream().filter(comparison::belowAverage).collect(java.util.stream.Collectors.toList());
+        MapClusters.Result result = MapClusters.buildWithStationFilter(stations, zoom,
+                station -> displayCurrency != null && comparison.eligible(station));
         DateTimeFormatter day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                 .withZone(ZoneId.of("Europe/Rome"));
         boolean withHours = zoom >= HOURS_ZOOM && result.singles().size() <= HOURS_LIMIT;
@@ -455,7 +482,6 @@ public final class StationMap {
             }
             stored = db.hours(ids);
         }
-        long now = System.currentTimeMillis() / 1000;
         List<Long> missing = new ArrayList<>();
         Set<Long> favorites = Favorites.all(activity);
         try {
@@ -493,11 +519,14 @@ public final class StationMap {
                 } else {
                     item.put("brand", brand != null ? brand : station.municipality());
                     item.put("source", source.name());
-                    if (source.name().startsWith("FuelGR ·")) {
+                    if (source.indicativePrices()) {
                         item.put("priceNote", activity.getString(R.string.map_greece_estimate));
-                    } else if (source.observationDate() && station.reportedAt() > 0
+                    } else if (station.reportedAt() > 0
                             && now - station.reportedAt() > MapFilter.RECENT_SECONDS) {
                         item.put("priceNote", activity.getString(R.string.map_price_old));
+                    }
+                    if (chosen.roads() != MapFilter.Roads.ALL && !source.roadTypeKnown()) {
+                        item.put("roadNote", activity.getString(R.string.map_road_unknown));
                     }
                 }
                 item.put("address", station.address() + (station.municipality().isBlank()
@@ -511,7 +540,7 @@ public final class StationMap {
                 item.put("favorite", favorites.contains(station.id()));
                 if (station.priced()) {
                     item.put("price", price(station.price(), currency));
-                    item.put("band", !mixed && plausible.test(station.price()) ? bands.band(station.price()) : -1);
+                    item.put("band", comparison.band(station));
                     if (mimit) {
                         item.put("service", activity.getString(station.self() ? R.string.fuel_self : R.string.fuel_attended));
                     }
@@ -535,7 +564,7 @@ public final class StationMap {
                 item.put("count", cluster.count());
                 item.put("countText", String.format(locale, "%,d", cluster.count()));
                 if (!Double.isNaN(cluster.lowest())) item.put("price", price(cluster.lowest(), displayCurrency));
-                item.put("band", bands.band(cluster.lowest()));
+                item.put("band", comparison.band(cluster.lowest(), displayCurrency));
                 clusters.put(item);
             }
             return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
