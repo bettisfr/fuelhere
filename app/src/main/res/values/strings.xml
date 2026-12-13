@@ -46,6 +46,8 @@
     <string name="hours_closed_day">closed</string>
     <string name="hours_services">Services: %1$s</string>
     <string name="hours_phone">Phone %1$s</string>
+    <string name="filters_title">Filters</string>
+    <string name="filter_label">%1$s · %2$s</string>
     <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_title">MIMIT data</string>

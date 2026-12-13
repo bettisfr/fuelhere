@@ -12,6 +12,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.webkit.WebView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import java.time.LocalDate;
@@ -52,8 +54,7 @@ public final class MainActivity extends Activity {
     private View nearbyTab;
     private View mapPanel;
     private TextView mapStatus;
-    private TextView fuelChoice;
-    private TextView modeChoice;
+    private TextView filterLabel;
     private StationMap stationMap;
     private FuelType fuel;
     private FuelMode mode;
@@ -87,13 +88,12 @@ public final class MainActivity extends Activity {
         nearbyTab = findViewById(R.id.tab_nearby);
         mapPanel = findViewById(R.id.map_panel);
         mapStatus = findViewById(R.id.map_status);
-        fuelChoice = findViewById(R.id.fuel_choice);
-        modeChoice = findViewById(R.id.mode_choice);
+        filterLabel = findViewById(R.id.filter_label);
         SharedPreferences choices = getPreferences(MODE_PRIVATE);
         fuel = enumValue(FuelType.class, choices.getString("fuel", null), FuelType.PETROL);
         mode = enumValue(FuelMode.class, choices.getString("mode", null), FuelMode.LOWEST);
-        fuelChoice.setOnClickListener(view -> chooseFuel());
-        modeChoice.setOnClickListener(view -> chooseMode());
+        filterLabel.setOnClickListener(view -> chooseFilters());
+        findViewById(R.id.open_filters).setOnClickListener(view -> chooseFilters());
         mapStatus.setOnClickListener(view -> {
             if (dataFailed) loadData(true);
         });
@@ -244,31 +244,44 @@ public final class MainActivity extends Activity {
         return text;
     }
 
-    private void chooseFuel() {
-        String[] labels = new String[FUELS.length];
-        int selected = 0;
-        for (int i = 0; i < FUELS.length; i++) {
-            labels[i] = getString(fuelName(FUELS[i]));
-            if (FUELS[i] == fuel) selected = i;
-        }
-        new AlertDialog.Builder(this).setTitle(R.string.fuel_choice_title)
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    fuel = FUELS[which];
+    /** The filters dialog: the fuel and which of its prices to show, applied together. */
+    private void chooseFilters() {
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(padding, padding / 2, padding, 0);
+        RadioGroup fuels = radioGroup(form, R.string.fuel_choice_title);
+        for (int i = 0; i < FUELS.length; i++) radio(fuels, i, getString(fuelName(FUELS[i])), FUELS[i] == fuel);
+        RadioGroup modes = radioGroup(form, R.string.mode_choice_title);
+        FuelMode[] modeValues = FuelMode.values();
+        for (int i = 0; i < modeValues.length; i++) radio(modes, i, getString(modeName(modeValues[i])), modeValues[i] == mode);
+        ScrollView scrolling = new ScrollView(this);
+        scrolling.addView(form);
+        new AlertDialog.Builder(this).setTitle(R.string.filters_title).setView(scrolling)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    fuel = FUELS[fuels.getCheckedRadioButtonId()];
+                    mode = modeValues[modes.getCheckedRadioButtonId()];
                     applyFuel();
-                    dialog.dismiss();
                 }).setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    private void chooseMode() {
-        FuelMode[] modes = FuelMode.values();
-        String[] labels = new String[modes.length];
-        for (int i = 0; i < modes.length; i++) labels[i] = getString(modeName(modes[i]));
-        new AlertDialog.Builder(this).setTitle(R.string.mode_choice_title)
-                .setSingleChoiceItems(labels, mode.ordinal(), (dialog, which) -> {
-                    mode = modes[which];
-                    applyFuel();
-                    dialog.dismiss();
-                }).setNegativeButton(android.R.string.cancel, null).show();
+    private RadioGroup radioGroup(LinearLayout form, int title) {
+        TextView heading = new TextView(this, null, 0, R.style.SettingsText_SectionTitle);
+        heading.setText(title);
+        form.addView(heading);
+        RadioGroup group = new RadioGroup(this);
+        form.addView(group);
+        return group;
+    }
+
+    private void radio(RadioGroup group, int id, String label, boolean checked) {
+        RadioButton button = new RadioButton(this);
+        button.setId(id);
+        button.setText(label);
+        button.setTextSize(16);
+        button.setMinHeight(Math.round(44 * getResources().getDisplayMetrics().density));
+        group.addView(button);
+        if (checked) group.check(id);
     }
 
     private void applyFuel() {
@@ -332,8 +345,7 @@ public final class MainActivity extends Activity {
         boolean onMap = tab == Tab.MAP;
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
-        fuelChoice.setText(getString(fuelName(fuel)) + "  ▾");
-        modeChoice.setText(getString(modeName(mode)) + "  ▾");
+        filterLabel.setText(getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode))));
         boolean showStatus = data == null && (dataLoading || dataFailed);
         mapStatus.setVisibility(showStatus ? View.VISIBLE : View.GONE);
         if (showStatus) {

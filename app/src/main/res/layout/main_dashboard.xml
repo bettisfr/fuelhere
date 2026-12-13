@@ -22,6 +22,16 @@
             android:layout_height="wrap_content"
             android:layout_weight="1" />
 
+        <ImageButton
+            android:id="@+id/open_filters"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="6dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/filters_title"
+            android:tooltipText="@string/filters_title"
+            android:src="@drawable/ic_filter" />
+
         <TextView
             android:id="@+id/open_settings"
             style="@style/FuelText.Button"
@@ -55,35 +65,12 @@
                 android:paddingBottom="20dp" />
         </ScrollView>
 
-        <!-- The Map tab: fuel and price choices above the station map. -->
+        <!-- The Map tab: the station map, with the active filter at its top. -->
         <LinearLayout
             android:id="@+id/map_panel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="8dp">
-
-                <TextView
-                    android:id="@+id/fuel_choice"
-                    style="@style/FuelText.Chip"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/mode_choice"
-                    style="@style/FuelText.Chip"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-            </LinearLayout>
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -94,6 +81,15 @@
                     android:id="@+id/map_web"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
+
+                <TextView
+                    android:id="@+id/filter_label"
+                    style="@style/FuelText.Chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="10dp"
+                    android:elevation="2dp" />
 
                 <TextView
                     android:id="@+id/map_status"

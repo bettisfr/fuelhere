@@ -45,6 +45,8 @@
     <string name="hours_closed_day">chiuso</string>
     <string name="hours_services">Servizi: %1$s</string>
     <string name="hours_phone">Tel. %1$s</string>
+    <string name="filters_title">Filtri</string>
+    <string name="filter_label">%1$s · %2$s</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>
