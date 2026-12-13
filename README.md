@@ -1,4 +1,4 @@
-# PienoQui
+# FuelHere
 
 An Android map of fuel stations and prices from the Italian MIMIT open data and other European official sources.
 

@@ -11,7 +11,7 @@ Un'app Android con una mappa dei distributori e dei prezzi dei carburanti:
 - ricerca del distributore più conveniente vicino a sé, dettagli della stazione, preferiti e avvisi di prezzo;
 - stesso stile tecnico di SkyHere (vedi §5).
 
-Nome provvisorio: **PienoQui** (`it.pienoqui.app`). Repository: `android-gas-stations`. Si possono cambiare entrambi prima della prima release.
+Nome provvisorio: **FuelHere** (`it.fuelhere.app`). Repository: `android-gas-stations`. Si possono cambiare entrambi prima della prima release.
 
 ## 2. Fonti
 
@@ -98,14 +98,14 @@ Per la chiave Tankerkönig: chiave dell'app nel `local.properties` del build e i
 - Java 17, Android Gradle Plugin 8.7.3, `compileSdk 35`, `minSdk 26`, Groovy `build.gradle`.
 - **Nessuna dipendenza AndroidX né Kotlin**: solo framework Android, `HttpURLConnection` (`net/HttpText` e `net/Background`) e `org.json`. Mappa con Leaflet in WebView come `maps/RadarActivity`. Firebase non serve.
 - Layout XML più helper Java, Roboto incluso, risorse `values`, `values-it`, `values-night`.
-- Build Debug con `.debug`, versione `x.y.z+<git sha>`, APK firmato `PienoQui.apk` su GitHub Releases, `update/GitHubUpdates`.
+- Build Debug con `.debug`, versione `x.y.z+<git sha>`, APK firmato `FuelHere.apk` su GitHub Releases, `update/GitHubUpdates`.
 - Test JVM con fixture reali ridotte: estratti dei CSV MIMIT e risposte JSON di ogni provider.
 - README in inglese con lo stesso schema di SkyHere.
 
 ### Struttura dei package
 
 ```
-it/pienoqui/app/
+it/fuelhere/app/
   MainActivity, SettingsActivity, FuelTheme, FuelLanguage, PhoneLocation
   net/        HttpText, Background
   data/       Station, FuelPrice, FuelType, StationDatabase (SQLite), PriceStats
