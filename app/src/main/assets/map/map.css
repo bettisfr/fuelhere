@@ -23,9 +23,12 @@
 }
 html, body { height:100%; margin:0; background:var(--map); font-family:system-ui,sans-serif; }
 #map { height:100%; background:var(--map); }
-/* A quieter map, so the prices stand out. */
-.basemap { filter:saturate(.35) brightness(1.04) contrast(.9); }
+/* The base map styles of the settings: OpenStreetMap's colors, softened so the prices stand out, or gray. */
+.map-soft .basemap { filter:saturate(.35) brightness(1.04) contrast(.9); }
+.map-gray .basemap { filter:grayscale(1) brightness(1.03) contrast(.9); }
 .dark .basemap { filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(.85); }
+.dark.map-soft .basemap { filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.85); }
+.dark.map-gray .basemap { filter:grayscale(1) invert(1) brightness(.85); }
 #map .leaflet-control-attribution { font-size:10px; }
 .dark #map .leaflet-control-attribution { background:var(--card); color:var(--ink); }
 .leaflet-control-attribution a { color:var(--accent); }

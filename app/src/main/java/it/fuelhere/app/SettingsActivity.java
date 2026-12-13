@@ -67,6 +67,13 @@ public final class SettingsActivity extends Activity {
             FuelLanguage.savePreference(this, index);
             recreate();
         });
+        // In the order of StationMap.MAP_STYLES.
+        choice(screen, R.id.setting_map_style, new String[]{getString(R.string.map_style_standard),
+                getString(R.string.map_style_soft), getString(R.string.map_style_gray)},
+                () -> it.fuelhere.app.map.StationMap.mapStyle(this), index -> {
+            it.fuelhere.app.map.StationMap.saveMapStyle(this, index);
+            showOverview();
+        });
         // In the order of MapClusters.Grouping.
         choice(screen, R.id.setting_group, new String[]{getString(R.string.group_off), getString(R.string.group_light),
                 getString(R.string.group_normal), getString(R.string.group_strong)},

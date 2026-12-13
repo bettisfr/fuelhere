@@ -182,6 +182,7 @@ public final class StationMap {
         try {
             JSONObject options = new JSONObject();
             options.put("dark", FuelTheme.isDark(activity));
+            options.put("mapStyle", MAP_STYLES[mapStyle(activity)]);
             options.put("language", activity.getString(R.string.app_language_tag));
             double[] center = focus != null ? focus : location != null ? location : ITALY;
             options.put("center", new JSONArray().put(center[0]).put(center[1]));
@@ -240,6 +241,25 @@ public final class StationMap {
     }
 
     /** Queries the visible area again, for example after new prices arrive. */
+    /** The base map's look, as the page names it: OpenStreetMap's own colors, softened, or gray. */
+    public static final String[] MAP_STYLES = {"standard", "soft", "gray"};
+
+    /** An index into {@link #MAP_STYLES}; soft by default, so the prices stand out. */
+    public static int mapStyle(android.content.Context context) {
+        int saved = context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE).getInt("mapStyle", 1);
+        return saved >= 0 && saved < MAP_STYLES.length ? saved : 1;
+    }
+
+    public static void saveMapStyle(android.content.Context context, int style) {
+        context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE).edit()
+                .putInt("mapStyle", style).apply();
+    }
+
+    /** Applies the saved map style to a map already shown. */
+    public void applyMapStyle() {
+        if (ready) web.evaluateJavascript("setMapStyle('" + MAP_STYLES[mapStyle(activity)] + "')", null);
+    }
+
     /** How eagerly stations whose price labels would cover each other are grouped; normal by default. */
     public static MapClusters.Grouping grouping(android.content.Context context) {
         String saved = context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)

@@ -173,4 +173,8 @@
     <string name="group_light">Light</string>
     <string name="group_normal">Normal</string>
     <string name="group_strong">Strong</string>
+    <string name="map_style">Map style</string>
+    <string name="map_style_standard">Standard</string>
+    <string name="map_style_soft">Soft</string>
+    <string name="map_style_gray">Gray</string>
 </resources>

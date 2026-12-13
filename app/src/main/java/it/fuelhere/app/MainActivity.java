@@ -206,7 +206,11 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != SETTINGS) return;
         if (appliedTheme != FuelTheme.preference(this) || appliedLanguage != FuelLanguage.preference(this)) recreate();
-        else stationMap.reload(); // The grouping may have changed.
+        else {
+            // The grouping or the map style may have changed.
+            stationMap.applyMapStyle();
+            stationMap.reload();
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {

@@ -24,6 +24,7 @@ function showLivePrice(id, token, text) {
 function initialize(options) {
     document.documentElement.classList.toggle('dark', options.dark);
     document.documentElement.lang = options.language;
+    setMapStyle(options.mapStyle);
     map = L.map('map', {zoomControl: false, minZoom: 5, maxZoom: 19, zoomSnap: 0.5})
         .setView(options.center, options.zoom);
     map.attributionControl.setPrefix(false);
@@ -37,6 +38,10 @@ function initialize(options) {
     if (options.location) setLocation(options.location[0], options.location[1], false);
     map.on('moveend', report);
     report();
+}
+
+function setMapStyle(style) {
+    for (const name of ['standard', 'soft', 'gray']) document.documentElement.classList.toggle('map-' + name, name === style);
 }
 
 function report() {

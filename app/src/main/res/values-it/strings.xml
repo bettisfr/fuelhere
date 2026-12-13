@@ -163,4 +163,8 @@
     <string name="group_light">Leggero</string>
     <string name="group_normal">Normale</string>
     <string name="group_strong">Forte</string>
+    <string name="map_style">Tipo di mappa</string>
+    <string name="map_style_standard">Standard</string>
+    <string name="map_style_soft">Tenue</string>
+    <string name="map_style_gray">Grigia</string>
 </resources>
