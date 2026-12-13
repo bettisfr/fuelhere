@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/settings"
             android:minWidth="46dp"
-            android:text="⋮"
+            android:text="@string/symbol_menu"
             android:textSize="24sp" />
     </LinearLayout>
 

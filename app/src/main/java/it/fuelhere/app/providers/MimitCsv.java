@@ -37,7 +37,8 @@ public final class MimitCsv {
 
     /** Reads the registry, passing each station with usable coordinates to {@code station}; returns the extraction date. */
     public static LocalDate readStations(BufferedReader csv, Consumer<Station> station) throws IOException {
-        LocalDate extraction = readPreamble(csv);
+        LocalDate extraction = readPreamble(csv,
+                "idImpianto|Gestore|Bandiera|Tipo Impianto|Nome Impianto|Indirizzo|Comune|Provincia|Latitudine|Longitudine");
         String line;
         while ((line = csv.readLine()) != null) {
             Station parsed = parseStation(line);
@@ -48,7 +49,8 @@ public final class MimitCsv {
 
     /** Reads the prices, passing each positive price to {@code price}; returns the extraction date. */
     public static LocalDate readPrices(BufferedReader csv, Consumer<FuelPrice> price) throws IOException {
-        LocalDate extraction = readPreamble(csv);
+        LocalDate extraction = readPreamble(csv,
+                "idImpianto|descCarburante|prezzo|isSelf|dtComu");
         String line;
         while ((line = csv.readLine()) != null) {
             FuelPrice parsed = parsePrice(line);
@@ -57,11 +59,14 @@ public final class MimitCsv {
         return extraction;
     }
 
-    private static LocalDate readPreamble(BufferedReader csv) throws IOException {
+    private static LocalDate readPreamble(BufferedReader csv, String expected) throws IOException {
         String first = csv.readLine();
         Matcher date = first == null ? null : EXTRACTION.matcher(first);
         if (date == null || !date.find()) throw new IOException("Not a MIMIT export: " + first);
-        csv.readLine(); // Column names.
+        String header = csv.readLine();
+        if (header == null || !header.replaceAll("\\s+", "").equalsIgnoreCase(expected.replace(" ", ""))) {
+            throw new IOException("Unexpected MIMIT columns");
+        }
         return LocalDate.parse(date.group(1));
     }
 

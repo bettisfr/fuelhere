@@ -12,8 +12,6 @@
 
     <string name="current_location">Posizione attuale</string>
     <string name="finding_location">Ricerca della posizione…</string>
-    <string name="location_permission_off">Autorizzazione alla posizione disattivata</string>
-    <string name="current_location_unavailable">Posizione attuale non disponibile</string>
 
 
     <string name="fuel_gasoline">Benzina</string>
@@ -78,7 +76,6 @@
     <string name="list_empty">Nessun distributore qui corrisponde ai filtri.</string>
     <string name="list_needs_place">Scegli un luogo, o attiva la posizione, per vedere i distributori intorno.</string>
     <string name="favorites_empty">Tocca la stella su un distributore, nella mappa o in un elenco, per ritrovarlo qui.</string>
-    <string name="show_on_map">Mostra sulla mappa</string>
     <string name="distance_m">%1$d m</string>
     <string name="distance_km">%1$s km</string>
     <string name="filters_apply">Applica</string>
@@ -86,7 +83,6 @@
     <string name="show_on_map_short">Sulla mappa</string>
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
-    <string name="data_title">Dati MIMIT</string>
     <string name="data_updating">Aggiornamento dei prezzi…</string>
     <string name="data_updated">Prezzi aggiornati al %1$s</string>
     <string name="data_update_failed">Aggiornamento non riuscito, prezzi del %1$s</string>

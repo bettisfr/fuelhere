@@ -1,6 +1,10 @@
 # Prezzi carburanti: studio di fattibilità e piano operativo
 
-Stato: pianificazione, nessun codice. Le fonti sono state verificate con richieste reali il 13 dicembre 2026.
+Stato: versione 0.1.0 contrassegnata in Git, 0.1.1 in sviluppo. Sono disponibili mappa, dati giornalieri MIMIT, liste, dettagli, orari, preferiti e filtri. Restano da implementare prezzi live, storico, avvisi, calcolo del risparmio e copertura europea.
+
+La 0.1.1 verifica le colonne dei CSV e il numero di record distinti prima di confermare ogni tabella. Le soglie iniziali per i file nazionali sono 15 000 impianti e 30 000 prezzi. Un calo superiore al 10% rispetto ai dati locali annulla la transazione della tabella interessata. Se la copertura nazionale cambia, rivalutare queste soglie.
+
+Le fonti sono state verificate con richieste reali il 13 dicembre 2026.
 
 ## 1. Obiettivo
 

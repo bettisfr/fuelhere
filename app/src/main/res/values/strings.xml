@@ -13,8 +13,6 @@
 
     <string name="current_location">Current location</string>
     <string name="finding_location">Finding your location…</string>
-    <string name="location_permission_off">Location permission is off</string>
-    <string name="current_location_unavailable">Current location unavailable</string>
 
 
     <string name="fuel_gasoline">Gasoline</string>
@@ -79,7 +77,6 @@
     <string name="list_empty">No stations here match the filters.</string>
     <string name="list_needs_place">Choose a place, or turn on location, to see the stations around it.</string>
     <string name="favorites_empty">Tap the star on a station, on the map or in a list, to keep it here.</string>
-    <string name="show_on_map">Show on map</string>
     <string name="distance_m">%1$d m</string>
     <string name="distance_km">%1$s km</string>
     <string name="filters_apply">Apply</string>
@@ -87,7 +84,6 @@
     <string name="show_on_map_short">On map</string>
     <string name="map_data_credit">Prices: MIMIT</string>
 
-    <string name="data_title">MIMIT data</string>
     <string name="data_updating">Updating prices…</string>
     <string name="data_updated">Prices up to date: %1$s</string>
     <string name="data_update_failed">Could not update, showing prices from %1$s</string>
@@ -118,4 +114,11 @@
     <string name="update_available">Update available</string>
     <string name="update_version">FuelHere %1$s is available.</string>
     <string name="update_download">Download APK</string>
+    <string name="symbol_back" translatable="false">‹</string>
+    <string name="symbol_forward" translatable="false">›</string>
+    <string name="symbol_clear" translatable="false">×</string>
+    <string name="symbol_menu" translatable="false">⋮</string>
+    <string name="favorite_brand" translatable="false">★ %1$s</string>
+    <string name="station_address_line" translatable="false">%1$s, %2$s</string>
+    <string name="marked_status" translatable="false">● %1$s</string>
 </resources>

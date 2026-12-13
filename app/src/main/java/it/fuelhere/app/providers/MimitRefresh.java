@@ -28,7 +28,9 @@ public final class MimitRefresh {
         String checked = db.meta("checked_at");
         boolean recent = checked != null && now - Long.parseLong(checked) < CHECK_INTERVAL_MS
                 && now >= Long.parseLong(checked);
-        return !recent || db.summary().stations() == 0;
+        if (!recent) return true;
+        StationDatabase.Summary summary = db.summary();
+        return summary.stations() == 0 || summary.prices() == 0;
     }
 
     /** Downloads changed files unless the last check was recent and {@code force} is false. */
@@ -56,7 +58,10 @@ public final class MimitRefresh {
     /** Returns whether the file had changed and was imported. */
     private static boolean download(StationDatabase db, String key, String url, FileImport file) throws Exception {
         // Without data in the table, ask for the whole file even if the server still has the same version.
-        boolean empty = db.meta(key + "_extraction") == null;
+        StationDatabase.Summary summary = db.summary();
+        boolean empty = key.equals("stations")
+                ? summary.stations() == 0 || summary.stationsExtraction() == null
+                : summary.prices() == 0 || summary.pricesExtraction() == null;
         Validators known = empty ? Validators.NONE : new Validators(db.meta(key + "_etag"), db.meta(key + "_modified"));
         Validators fresh = HttpText.streamIfChanged(url, TIMEOUT_MS, known, (body, validators) -> {
             LocalDate[] extraction = new LocalDate[1];

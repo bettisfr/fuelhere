@@ -33,11 +33,6 @@
         <item name="android:paddingBottom">8dp</item>
     </style>
 
-    <style name="FuelText.Loading">
-        <item name="android:textSize">@dimen/fuel_text_subhead</item>
-        <item name="android:textColor">@color/fuel_muted</item>
-        <item name="android:accessibilityLiveRegion">polite</item>
-    </style>
 
     <!-- A borderless text button, such as "Retry". -->
     <style name="FuelText.Button">

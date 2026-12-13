@@ -12,7 +12,7 @@
         android:layout_width="@dimen/fuel_back_target"
         android:layout_height="@dimen/fuel_back_target"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:text="‹" />
+        android:text="@string/symbol_back" />
 
     <TextView
         android:id="@+id/header_title"

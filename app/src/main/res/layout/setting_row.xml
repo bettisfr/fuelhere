@@ -21,6 +21,6 @@
         style="@style/SettingsText.Arrow"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="›"
+        android:text="@string/symbol_forward"
         android:visibility="gone" />
 </merge>

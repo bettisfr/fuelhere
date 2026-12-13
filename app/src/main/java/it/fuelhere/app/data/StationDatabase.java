@@ -74,6 +74,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
         db.beginTransaction();
         try (SQLiteStatement insert = db.compileStatement("INSERT OR REPLACE INTO station (id, operator, brand, name,"
                 + " address, municipality, province, highway, latitude, longitude) VALUES (?,?,?,?,?,?,?,?,?,?)")) {
+            int previous = count(db, "station");
             db.delete("station", null, null);
             source.run(new Sink() {
                 @Override public void station(Station station) {
@@ -93,7 +94,12 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 }
                 @Override public void price(FuelPrice price) {}
             });
+            ImportGuard.validate("station", previous, count(db, "station"));
+            int previousPrices = count(db, "price");
             db.execSQL("DELETE FROM price WHERE station_id NOT IN (SELECT id FROM station)");
+            if (previousPrices >= ImportGuard.MIN_PRICES) {
+                ImportGuard.validate("price", previousPrices, count(db, "price"));
+            }
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -113,6 +119,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
         try (SQLiteStatement insert = db.compileStatement("INSERT OR REPLACE INTO price (station_id, label, type,"
                 + " self, price, reported_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE NOT EXISTS (SELECT 1 FROM price"
                 + " WHERE station_id = ?1 AND label = ?2 AND self = ?4 AND reported_at > ?6)")) {
+            int previous = count(db, "price");
             db.delete("price", null, null);
             source.run(new Sink() {
                 @Override public void station(Station station) {}
@@ -129,6 +136,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
                     count[0]++;
                 }
             });
+            ImportGuard.validate("price", previous, count(db, "price"));
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();

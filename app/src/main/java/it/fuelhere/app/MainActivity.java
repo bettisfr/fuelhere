@@ -690,9 +690,10 @@ public final class MainActivity extends Activity {
                 ? getString(station.self() ? R.string.fuel_self : R.string.fuel_attended) : "");
         String brand = Brands.name(station.brand());
         boolean favorite = Favorites.contains(this, station.id());
-        ((TextView) view.findViewById(R.id.row_brand)).setText((favorite ? "★ " : "")
-                + (brand != null ? brand : getString(R.string.brands_unbranded)));
-        ((TextView) view.findViewById(R.id.row_address)).setText(station.address() + ", " + station.municipality());
+        String label = brand != null ? brand : getString(R.string.brands_unbranded);
+        ((TextView) view.findViewById(R.id.row_brand)).setText(favorite ? getString(R.string.favorite_brand, label) : label);
+        ((TextView) view.findViewById(R.id.row_address)).setText(
+                getString(R.string.station_address_line, station.address(), station.municipality()));
         ((TextView) view.findViewById(R.id.row_distance)).setText(Double.isNaN(row.km()) ? "" : distance(row.km()));
         view.setOnClickListener(clicked -> showDetails(row));
         return view;
@@ -817,8 +818,9 @@ public final class MainActivity extends Activity {
                 }
                 java.time.ZonedDateTime now = HoursText.now();
                 OpeningHours.Status open = hours.status(now);
-                status.setText((open == OpeningHours.Status.OPEN ? "● " : open == OpeningHours.Status.CLOSED ? "● " : "")
-                        + HoursText.status(this, open));
+                String statusText = HoursText.status(this, open);
+                status.setText(open == OpeningHours.Status.OPEN || open == OpeningHours.Status.CLOSED
+                        ? getString(R.string.marked_status, statusText) : statusText);
                 status.setTextColor(open == OpeningHours.Status.OPEN ? 0xff22a55a
                         : open == OpeningHours.Status.CLOSED ? 0xffe04040 : getColor(R.color.fuel_muted));
                 String todayText = HoursText.today(this, hours, now);

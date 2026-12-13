@@ -98,4 +98,16 @@ public class MimitCsvTest {
     public void rejectsFilesThatAreNotMimitExports() throws Exception {
         MimitCsv.readPrices(new BufferedReader(new java.io.StringReader("<html>Error</html>\n")), price -> {});
     }
+
+    @Test(expected = java.io.IOException.class)
+    public void rejectsReorderedColumns() throws Exception {
+        String data = "Estrazione del 2026-12-12\nidImpianto|descCarburante|isSelf|prezzo|dtComu\n";
+        MimitCsv.readPrices(new BufferedReader(new java.io.StringReader(data)), price -> {});
+    }
+
+    @Test(expected = java.io.IOException.class)
+    public void rejectsMissingHeader() throws Exception {
+        String data = "Estrazione del 2026-12-12\n";
+        MimitCsv.readStations(new BufferedReader(new java.io.StringReader(data)), station -> {});
+    }
 }

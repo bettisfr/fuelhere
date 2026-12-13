@@ -24,11 +24,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/settings_back"
-            android:text="‹"
+            android:text="@string/symbol_back"
             android:textSize="24sp" />
 
         <EditText
             android:id="@+id/search_entry"
+            android:importantForAutofill="no"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -47,7 +48,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/clear_search"
-            android:text="×"
+            android:text="@string/symbol_clear"
             android:textSize="22sp"
             android:visibility="gone" />
     </LinearLayout>
