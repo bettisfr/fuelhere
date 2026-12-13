@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Header of full-screen pages: a back control and a title. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/fuel_card"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/header_back"
+        style="@style/FuelText.DetailBack"
+        android:layout_width="@dimen/fuel_back_target"
+        android:layout_height="@dimen/fuel_back_target"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:text="‹" />
+
+    <TextView
+        android:id="@+id/header_title"
+        style="@style/FuelText.DetailTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+</LinearLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="FuelHereTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fuel_background</item>
+        <item name="android:colorAccent">@color/fuel_accent</item>
+        <!-- Every view uses the bundled Roboto unless its style picks a weight. -->
+        <item name="android:fontFamily">@font/roboto</item>
+        <!-- Keep the system bars opaque on Android 15; the layouts do not apply window insets. -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+    </style>
+    <color name="fuel_background">#0f1d1c</color>
+    <color name="fuel_card">#1a2c2a</color>
+    <color name="fuel_card_outline">#00000000</color>
+    <color name="fuel_text">#eaf5f2</color>
+    <color name="fuel_muted">#acc4bf</color>
+    <color name="fuel_accent">#8fd6cb</color>
+    <color name="fuel_selected">#2f514c</color>
+    <color name="fuel_subtle">#223734</color>
+    <color name="fuel_ripple">#388fd6cb</color>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_language_tag">it-IT</string>
+    <string name="app_version">Versione %1$s · %2$s</string>
+    <string name="app_author">Sviluppata da %1$s</string>
+    <string name="app_github">Apri il repository su GitHub</string>
+    <string name="app_feedback">Segnala un bug o proponi un miglioramento</string>
+    <string name="no_browser">Nessun browser disponibile</string>
+
+    <string name="tab_map">Mappa</string>
+    <string name="tab_nearby">Vicini</string>
+    <string name="retry">Riprova</string>
+
+    <string name="current_location">Posizione attuale</string>
+    <string name="finding_location">Ricerca della posizione…</string>
+    <string name="location_permission_off">Autorizzazione alla posizione disattivata</string>
+    <string name="current_location_unavailable">Posizione attuale non disponibile</string>
+    <string name="location_coordinates">%1$s, %2$s</string>
+
+    <string name="map_coming_title">Mappa dei distributori</string>
+    <string name="map_coming_body">La mappa dei distributori e dei prezzi arriva nella prossima versione.</string>
+    <string name="nearby_coming_title">Distributori vicini</string>
+    <string name="nearby_coming_body">L\'elenco dei distributori vicini, ordinati per prezzo o distanza, arriva nella prossima versione.</string>
+
+    <string name="settings">Impostazioni</string>
+    <string name="settings_back">Indietro</string>
+    <string name="settings_display">Visualizzazione</string>
+    <string name="settings_about">Informazioni</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
+    <string name="app_language">Lingua</string>
+    <string name="credits">Crediti</string>
+    <string name="font_credit">Carattere Roboto</string>
+
+    <string name="update_channel">Aggiornamenti app</string>
+    <string name="update_check">Controlla aggiornamenti</string>
+    <string name="update_checking">Controllo le release su GitHub…</string>
+    <string name="update_up_to_date">FuelHere è aggiornata.</string>
+    <string name="update_check_failed">Impossibile controllare gli aggiornamenti.</string>
+    <string name="update_available">Aggiornamento disponibile</string>
+    <string name="update_version">FuelHere %1$s è disponibile.</string>
+    <string name="update_download">Scarica APK</string>
+</resources>

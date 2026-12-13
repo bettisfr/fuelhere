@@ -1,0 +1,154 @@
+package it.fuelhere.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+
+import it.fuelhere.app.ui.SettingRow;
+import it.fuelhere.app.update.GitHubUpdates;
+
+public final class SettingsActivity extends Activity {
+    private ScrollView overview;
+    private int overviewOffset;
+    private boolean inSubpage;
+
+    @Override protected void attachBaseContext(Context base) {
+        super.attachBaseContext(FuelTheme.withPreference(base));
+    }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setResult(RESULT_OK);
+        FuelTheme.applySystemBars(this);
+        showOverview();
+    }
+
+    private void showOverview() {
+        inSubpage = false;
+        View screen = getLayoutInflater().inflate(R.layout.activity_settings, null);
+        bindHeader(screen, getString(R.string.settings));
+        overview = screen.findViewById(R.id.settings_scroll);
+        roundSections(screen);
+
+        choice(screen, R.id.setting_theme, new String[]{
+                getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark)
+        }, () -> FuelTheme.preference(this), index -> {
+            FuelTheme.savePreference(this, index);
+            recreate();
+        });
+        choice(screen, R.id.setting_language, new String[]{
+                getString(R.string.theme_system), getString(R.string.language_italian), getString(R.string.language_english)
+        }, () -> FuelLanguage.preference(this), index -> {
+            FuelLanguage.savePreference(this, index);
+            recreate();
+        });
+        subpage(screen, R.id.setting_about, null, this::showAbout);
+        subpage(screen, R.id.setting_credits, null, this::addCredits);
+        setContentView(screen);
+        overview.post(() -> overview.scrollTo(0, overviewOffset));
+    }
+
+    private void back() {
+        if (inSubpage) showOverview();
+        else finish();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        back();
+    }
+
+    private void bindHeader(View screen, CharSequence heading) {
+        View header = screen.findViewById(R.id.settings_header);
+        ((TextView) header.findViewById(R.id.header_title)).setText(heading);
+        View back = header.findViewById(R.id.header_back);
+        back.setContentDescription(getString(R.string.settings_back));
+        back.setOnClickListener(view -> back());
+    }
+
+    /** Clips the rows' ripples to the rounded corners of each settings section. */
+    private static void roundSections(View view) {
+        if ("section".equals(view.getTag())) view.setClipToOutline(true);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) roundSections(group.getChildAt(i));
+        }
+    }
+
+    private void choice(View screen, int row, String[] values, IntSupplier selected, IntConsumer save) {
+        subpage(screen, row, values[selected.getAsInt()], panel -> addChoices(panel, values, selected, save));
+    }
+
+    /** Shows {@code value} on the overview row and opens a page filled by {@code populate} when it is tapped. */
+    private void subpage(View screen, int id, String value, Consumer<LinearLayout> populate) {
+        SettingRow row = screen.findViewById(id);
+        row.setValue(value);
+        row.onClick(() -> {
+            overviewOffset = overview.getScrollY();
+            inSubpage = true;
+            View page = getLayoutInflater().inflate(R.layout.settings_page, null);
+            bindHeader(page, row.title().getText());
+            populate.accept(page.findViewById(R.id.settings_panel));
+            setContentView(page);
+        });
+    }
+
+    private void addChoices(LinearLayout panel, String[] values, IntSupplier selected, IntConsumer save) {
+        RadioGroup options = new RadioGroup(this);
+        options.setOrientation(RadioGroup.VERTICAL);
+        for (String value : values) {
+            RadioButton option = (RadioButton) getLayoutInflater().inflate(R.layout.settings_choice, options, false);
+            option.setId(View.generateViewId());
+            option.setText(value);
+            options.addView(option);
+        }
+        options.check(options.getChildAt(selected.getAsInt()).getId());
+        options.setOnCheckedChangeListener((group, checkedId) -> {
+            int index = group.indexOfChild(group.findViewById(checkedId));
+            if (index >= 0 && index != selected.getAsInt()) save.accept(index);
+        });
+        panel.addView(options);
+    }
+
+    private void showAbout(LinearLayout panel) {
+        View card = getLayoutInflater().inflate(R.layout.settings_about, panel, false);
+        panel.addView(card);
+        Locale locale = Locale.forLanguageTag(getString(R.string.app_language_tag));
+        String date = LocalDate.parse(getString(R.string.fuel_version_date))
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale));
+        ((TextView) card.findViewById(R.id.about_version))
+                .setText(getString(R.string.app_version, getString(R.string.fuel_version_name), date));
+        ((TextView) card.findViewById(R.id.about_author))
+                .setText(getString(R.string.app_author, "Francesco Betti Sorbelli"));
+        if (getResources().getBoolean(R.bool.check_for_release_updates)) {
+            SettingRow updates = card.findViewById(R.id.about_updates);
+            updates.setVisibility(View.VISIBLE);
+            updates.onClick(() -> GitHubUpdates.checkManually(this));
+        }
+    }
+
+    private void addCredits(LinearLayout panel) {
+        LinearLayout links = (LinearLayout) getLayoutInflater().inflate(R.layout.settings_section, panel, false);
+        links.setClipToOutline(true);
+        panel.addView(links);
+        addCredit(links, R.string.font_credit, "https://github.com/googlefonts/roboto-classic");
+    }
+
+    private void addCredit(LinearLayout links, int title, String url) {
+        links.addView(new SettingRow(this).setTitle(title).setUrl(url));
+    }
+}

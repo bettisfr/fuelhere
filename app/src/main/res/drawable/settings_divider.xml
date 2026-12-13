@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Line between the rows of a settings section, inset like the row text. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="12dp"
+    android:insetRight="12dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/fuel_card_outline" />
+        <size android:height="@dimen/fuel_outline" />
+    </shape>
+</inset>

@@ -1,7 +1,21 @@
 # FuelHere
 
-An Android map of fuel stations and prices from the Italian MIMIT open data and other European official sources.
+FuelHere is an Android app for fuel stations and prices, starting with the official open data of the Italian Ministry of Enterprises and Made in Italy (MIMIT) and extending to other European countries with official sources. The interface follows Android’s language settings and is available in English and Italian.
 
-Status: planning. See the [feasibility study and work plan](PLAN.md) (in Italian).
+Status: phase 0 of the [feasibility study and work plan](PLAN.md) (in Italian). The app starts, finds the phone’s location, and has its tabs, settings, themes, languages, and GitHub update checks in place. Station data and the map come next.
 
-The app will follow the structure of [SkyHere](https://github.com/bettisfr/skyhere): plain Java 17, Android framework only (no AndroidX), API 26+, English and Italian, signed releases on GitHub.
+## Build and run
+
+Use JDK 17 and Android SDK Platform 35. The app runs on Android 8.0 (API 26) or later. Set `ANDROID_HOME` to your SDK directory or open the project in Android Studio to configure it.
+
+```sh
+./gradlew test :app:assembleDebug
+```
+
+The debug build installs as **FuelHere Debug** (`it.fuelhere.app.debug`) and can run beside a release build (`it.fuelhere.app`). To build and install Debug on every connected device and running emulator:
+
+```sh
+./gradlew :app:installDebug
+```
+
+The app bundles the Roboto typeface. [Roboto](https://github.com/googlefonts/roboto-classic) · [SIL Open Font License](app/src/main/assets/licenses/roboto.txt)

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A card: rounded, outlined surface with a vertical stack of content. -->
+    <style name="FuelCard">
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/fuel_card</item>
+        <item name="android:padding">@dimen/fuel_card_padding</item>
+    </style>
+
+    <style name="FuelText" parent="@android:style/Widget.Material.TextView">
+        <item name="android:fontFamily">@font/roboto</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/fuel_text</item>
+    </style>
+
+    <style name="FuelText.Body">
+        <item name="android:textSize">@dimen/fuel_text_body</item>
+    </style>
+    <style name="FuelText.Body.Muted">
+        <item name="android:textColor">@color/fuel_muted</item>
+    </style>
+    <style name="FuelText.Subhead">
+        <item name="android:textSize">@dimen/fuel_text_subhead</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+    <style name="FuelText.Subhead.Muted">
+        <item name="android:textColor">@color/fuel_muted</item>
+    </style>
+
+    <style name="FuelText.Heading">
+        <item name="android:textSize">@dimen/fuel_text_section_title</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+    <style name="FuelText.Loading">
+        <item name="android:textSize">@dimen/fuel_text_subhead</item>
+        <item name="android:textColor">@color/fuel_muted</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
+
+    <!-- A borderless text button, such as "Retry". -->
+    <style name="FuelText.Button">
+        <item name="android:textSize">@dimen/fuel_text_callout</item>
+        <item name="android:textColor">@color/fuel_accent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:minHeight">@dimen/fuel_touch_target</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
+    <!-- The place name at the top of the page. -->
+    <style name="FuelText.Button.Header">
+        <item name="android:textSize">@dimen/fuel_text_header</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/fuel_text</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:paddingStart">4dp</item>
+    </style>
+
+    <style name="FuelText.DetailBack">
+        <item name="android:textSize">@dimen/fuel_text_back</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="FuelText.DetailTitle">
+        <item name="android:textSize">@dimen/fuel_text_header</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+
+    <!-- The Map and Nearby tabs at the bottom. -->
+    <style name="FuelDashboardTab" parent="@android:style/Widget.Material.ImageButton">
+        <item name="android:background">@drawable/fuel_tab</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/fuel_accent</item>
+    </style>
+
+    <!-- Settings screens. Their text uses the platform font metrics, unlike the FuelText labels. -->
+    <style name="SettingsText" parent="@android:style/Widget.Material.TextView">
+        <item name="android:textColor">@color/fuel_text</item>
+    </style>
+
+    <style name="SettingsText.SectionTitle">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/fuel_accent</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:paddingStart">3dp</item>
+        <item name="android:paddingTop">15dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <style name="SettingsText.RowTitle">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="SettingsText.RowValue">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/fuel_muted</item>
+    </style>
+
+    <style name="SettingsText.Arrow">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textColor">@color/fuel_accent</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="SettingsText.Centered">
+        <item name="android:textSize">15sp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="SettingsText.AppName" parent="SettingsText.Centered">
+        <item name="android:textSize">26sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:paddingTop">10dp</item>
+    </style>
+
+    <!-- A rounded group of setting rows separated by inset lines. -->
+    <style name="SettingsSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/settings_section</item>
+        <item name="android:divider">@drawable/settings_divider</item>
+        <item name="android:showDividers">middle</item>
+        <item name="android:tag">section</item>
+    </style>
+
+    <!-- One row of a settings list; see it.fuelhere.app.ui.SettingRow. -->
+    <style name="SettingRow">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:foreground">@drawable/settings_row_ripple</item>
+    </style>
+</resources>

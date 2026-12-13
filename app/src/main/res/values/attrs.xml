@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="SettingRow">
+        <attr name="rowTitle" format="string" />
+        <!-- Shows the "›" that marks a row opening another page. -->
+        <attr name="showArrow" format="boolean" />
+        <!-- A web page the row opens when tapped. -->
+        <attr name="url" format="string" />
+    </declare-styleable>
+</resources>
