@@ -145,6 +145,11 @@ public final class MainActivity extends Activity {
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setOnClickListener(view -> selectTab(each));
         stationMap.onFavoritesChanged(this::refreshList);
+        TextView averageLabel = findViewById(R.id.average_label);
+        stationMap.onAverageChanged(text -> {
+            averageLabel.setText(text);
+            averageLabel.setVisibility(text != null ? View.VISIBLE : View.GONE);
+        });
 
         if (state != null) {
             tab = Tab.values()[state.getInt("tab", 0)];

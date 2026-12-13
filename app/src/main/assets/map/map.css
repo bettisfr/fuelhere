@@ -74,8 +74,4 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .popup-actions { display:flex; justify-content:space-between; gap:12px; margin-top:8px; padding-top:8px;
   border-top:1px solid var(--muted); }
 .popup-directions, .popup-favorite { font-weight:700; text-decoration:none; color:var(--accent); padding:2px 0; }
-/* The average price in view, at the top right of the map. */
-.average { position:absolute; top:10px; right:10px; z-index:800; padding:7px 12px; border-radius:16px;
-  background:var(--card); color:var(--ink); font:700 13px system-ui,sans-serif; box-shadow:0 1px 4px #0005;
-  pointer-events:none; }
 .popup-status.open { color:#22a55a; } .popup-status.closed { color:#e04040; } .popup-status.unknown { color:var(--muted); }

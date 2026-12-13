@@ -80,6 +80,7 @@ public final class StationMap {
     private double[] focus;
     /** Told when the user stars or unstars a station on the map. */
     private Runnable favoritesChanged;
+    private java.util.function.Consumer<String> averageChanged;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) // Only the app's own page is loaded.
     public StationMap(Activity activity, WebView web, FuelType fuel, FuelMode mode, MapFilter filter) {
@@ -178,6 +179,11 @@ public final class StationMap {
         else focus = new double[]{latitude, longitude};
     }
 
+    /** Told the average price in view, or null when there is none, each time the map is drawn. */
+    public void onAverageChanged(java.util.function.Consumer<String> listener) {
+        averageChanged = listener;
+    }
+
     public void onFavoritesChanged(Runnable listener) {
         favoritesChanged = listener;
     }
@@ -241,6 +247,7 @@ public final class StationMap {
             activity.runOnUiThread(() -> {
                 if (request == generation.get() && !activity.isDestroyed()) {
                     web.evaluateJavascript("showStations(" + data.json() + ")", null);
+                    if (averageChanged != null) averageChanged.accept(data.average());
                 }
             });
             fetchHours(data.missingHours(), request);
@@ -248,7 +255,7 @@ public final class StationMap {
     }
 
     /** What the page draws, and the stations in it whose opening hours should be fetched. */
-    private record Payload(String json, List<Long> missingHours) {}
+    private record Payload(String json, List<Long> missingHours, String average) {}
 
     /** Fetches the records of {@code ids} from the portal a few at a time, updating each marker as it arrives. */
     private void fetchHours(List<Long> ids, int request) {
@@ -378,10 +385,9 @@ public final class StationMap {
             }
             return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
                     .put("hideClosed", chosen.hideClosed())
-                    .put("averageText", Double.isNaN(average) ? null : activity.getString(R.string.map_average, price(average)))
                     .put("favoriteOn", activity.getString(R.string.favorite_remove))
                     .put("favoriteOff", activity.getString(R.string.favorite_add)).toString()),
-                    missing);
+                    missing, Double.isNaN(average) ? null : activity.getString(R.string.map_average, price(average)));
         } catch (JSONException error) {
             throw new IllegalStateException(error);
         }

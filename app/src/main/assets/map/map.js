@@ -11,7 +11,6 @@ let pins = new Map();
 // Whether stations declared closed are hidden, as the last data said.
 let hideClosed = false;
 let favoriteTexts = {};
-let averageBox;
 
 function initialize(options) {
     document.documentElement.classList.toggle('dark', options.dark);
@@ -46,16 +45,6 @@ function setLocation(latitude, longitude, center) {
     if (center) map.setView([latitude, longitude], Math.max(map.getZoom(), 13));
 }
 
-// The average believable price in view, in a badge at the top right.
-function showAverage(text) {
-    if (!averageBox) {
-        averageBox = element('div', 'average');
-        document.getElementById('map').appendChild(averageBox);
-    }
-    averageBox.textContent = text || '';
-    averageBox.style.display = text ? 'block' : 'none';
-}
-
 // One station close up, for "show on map" in the lists.
 function showStation(latitude, longitude) {
     map.setView([latitude, longitude], 16);
@@ -78,7 +67,6 @@ function element(tag, className, text) {
 function showStations(data) {
     hideClosed = data.hideClosed;
     favoriteTexts = {on: data.favoriteOn, off: data.favoriteOff};
-    showAverage(data.averageText);
     groups.clearLayers();
     for (const group of data.clusters) {
         const size = group.count >= 1000 ? 50 : group.count >= 100 ? 46 : 40;
