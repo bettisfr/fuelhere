@@ -11,7 +11,7 @@ Un'app Android con una mappa dei distributori e dei prezzi dei carburanti:
 - ricerca del distributore più conveniente vicino a sé, dettagli della stazione, preferiti e avvisi di prezzo;
 - stesso stile tecnico di SkyHere (vedi §5).
 
-Nome provvisorio: **FuelHere** (`it.fuelhere.app`). Repository: `android-gas-stations`. Si possono cambiare entrambi prima della prima release.
+Nome provvisorio: **FuelHere** (`it.fuelhere.app`). Repository: `fuelhere`. Si possono cambiare entrambi prima della prima release.
 
 ## 2. Fonti
 
