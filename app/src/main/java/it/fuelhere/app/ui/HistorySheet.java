@@ -29,7 +29,7 @@ public final class HistorySheet {
     private final long id;
     private final FuelType type;
     private final PriceChart chart;
-    private final TextView stats, status;
+    private final TextView stats, status, downloadStatus;
     private final LocalDate today = LocalDate.now(ZoneId.of("Europe/Rome"));
     private static final int[] DAYS = {7, 30, 90, 180, 365, 548, 730};
     private static final int INITIAL_RANGE = 2;
@@ -84,13 +84,19 @@ public final class HistorySheet {
             marks.addView(mark, new LinearLayout.LayoutParams(0, -2, 1));
         }
         sheet.body().addView(marks);
-        chart = new PriceChart(host, locale);
-        sheet.body().addView(chart, -1, sheet.dp(158));
+        TextView selection = line();
+        selection.setVisibility(View.GONE);
+        selection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        chart = new PriceChart(host, locale, selection, LivePriceText.unit(type));
+        sheet.body().addView(chart, sheet.body().indexOfChild(selection), new LinearLayout.LayoutParams(-1, sheet.dp(158)));
         stats = line();
         stats.setText(R.string.live_loading);
         line().setText(R.string.history_note);
         sheet.section(R.string.history_archive);
         status = line();
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        downloadStatus = line();
+        downloadStatus.setVisibility(View.GONE);
 
         range.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar bar) {}
@@ -132,7 +138,7 @@ public final class HistorySheet {
                     return;
                 }
                 String summary = host.getString(R.string.history_summary, data.points().size(), days,
-                        data.min(), data.mean(), data.max(), LivePriceText.unit(type));
+                        data.min(), data.mean(), data.max(), LivePriceText.unit(type), data.median(), data.standardDeviation());
                 if (Double.isFinite(data.change())) summary += host.getString(R.string.history_change,
                         data.change(), data.previousCount(), days);
                 else summary += host.getString(R.string.history_no_comparison);
@@ -148,6 +154,7 @@ public final class HistorySheet {
         range.setContentDescription(label);
         int request = ++estimate;
         status.setText(R.string.history_busy);
+        downloadStatus.setVisibility(View.GONE);
         range.postDelayed(() -> {
             if (active(request)) Background.IO.execute(() -> sync(request, days));
         }, 400);
@@ -157,9 +164,23 @@ public final class HistorySheet {
         return !closed && request == estimate;
     }
 
-    private void progress(int request, String label, int index, int total) {
+    private void progress(int request, String label) {
         host.runOnUiThread(() -> {
-            if (active(request)) status.setText(host.getString(R.string.history_loading, label, index, total));
+            if (!active(request)) return;
+            status.setText(host.getString(R.string.history_loading, label));
+            downloadStatus.setVisibility(View.GONE);
+        });
+    }
+
+    private void downloadProgress(int request, int percent) {
+        host.runOnUiThread(() -> {
+            if (!active(request)) return;
+            downloadStatus.setVisibility(View.VISIBLE);
+            if (percent >= 0) {
+                downloadStatus.setText(host.getString(R.string.history_download_percent, percent));
+            } else {
+                downloadStatus.setText(percent == -1 ? R.string.history_downloading : R.string.history_processing);
+            }
         });
     }
 
@@ -181,6 +202,7 @@ public final class HistorySheet {
             db.importHistory(id, Collections.singletonMap(today.toEpochDay(), current));
             redraw(request);
         } catch (Exception error) {
+            failed++;
             android.util.Log.w("FuelHere", "Current prices unavailable", error);
         }
 
@@ -190,10 +212,11 @@ public final class HistorySheet {
             LocalDate start = quarters.get(i);
             String key = "history:" + id + ":" + start;
             if (db.meta(key) != null) continue;
-            progress(request, host.getString(R.string.history_quarter, (start.getMonthValue()-1)/3+1,
-                    start.getYear()), i+1, quarters.size());
+            LocalDate from = start.isBefore(first) ? first : start;
+            LocalDate to = start.plusMonths(3).minusDays(1);
+            progress(request, dates.format(from) + " – " + dates.format(to));
             try {
-                var entries = MimitArchive.load(host.getCacheDir(), start, id);
+                var entries = MimitArchive.load(host.getCacheDir(), start, id, percent -> downloadProgress(request, percent));
                 db.importHistory(id, entries);
                 db.setMeta(key, "1");
                 redraw(request);
@@ -213,9 +236,9 @@ public final class HistorySheet {
             for (int i = 0; i < missing.size(); i++) {
                 if (!active(request)) return;
                 LocalDate day = missing.get(i);
-                progress(request, dates.format(day), i+1, missing.size());
+                progress(request, dates.format(day));
                 try {
-                    var offers = DailyPrices.load(host.getCacheDir(), day, id);
+                    var offers = DailyPrices.load(host.getCacheDir(), day, id, percent -> downloadProgress(request, percent));
                     db.importHistory(id, Collections.singletonMap(day.toEpochDay(), offers));
                     db.setMeta("daily:" + id + ":" + day, "1");
                     if (i % 4 == 0) redraw(request);
@@ -231,6 +254,7 @@ public final class HistorySheet {
         int errors = failed;
         host.runOnUiThread(() -> {
             if (!active(request)) return;
+            downloadStatus.setVisibility(View.GONE);
             status.setText(errors == 0 ? R.string.history_loaded : R.string.history_failed);
             refresh();
         });

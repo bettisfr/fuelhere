@@ -106,7 +106,7 @@ function showStations(data) {
         } else {
             const pin = {station};
             pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name})
-                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -42]});
+                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -29]});
             next.set(station.id, pin);
         }
     }

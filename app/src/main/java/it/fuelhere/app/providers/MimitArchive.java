@@ -35,7 +35,7 @@ public final class MimitArchive {
         return archiveFile(cache, start).isFile();
     }
 
-    public static synchronized Map<Long,List<FuelPrice>> load(File cache, LocalDate start, long id) throws Exception {
+    public static synchronized Map<Long,List<FuelPrice>> load(File cache, LocalDate start, long id, java.util.function.IntConsumer progress) throws Exception {
         int year = start.getYear();
         File file = archiveFile(cache, start);
         String name = file.getName();
@@ -43,22 +43,15 @@ public final class MimitArchive {
             String url = "https://opendatacarburanti.mise.gov.it/categorized/prezzo_alle_8/" + year + "/" + name;
             File temp = File.createTempFile("quarter", ".part", cache);
             try {
-                HttpText.stream(url, 45000, input -> {
-                    try (OutputStream out = new FileOutputStream(temp)) {
-                        byte[] block = new byte[65536];
-                        long total = 0;
-                        for (int n; (n = input.read(block)) >= 0;) {
-                            if ((total += n) > 100_000_000) throw new IOException("Oversized archive");
-                            out.write(block, 0, n);
-                        }
-                    }
-                    return null;
-                });
+                try (OutputStream out = new FileOutputStream(temp)) {
+                    HttpText.download(url, 45000, out, 100_000_000, progress);
+                }
                 Files.move(temp.toPath(), file.toPath());
             } finally {
                 temp.delete();
             }
         }
+        progress.accept(-2);
         try (InputStream input = new FileInputStream(file)) {
             return read(input, start, id);
         } catch (IOException | RuntimeException error) {

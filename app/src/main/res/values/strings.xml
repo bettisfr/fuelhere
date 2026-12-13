@@ -129,15 +129,19 @@
     <string name="history_days">%1$dd</string>
     <string name="history_best">Lowest</string>
     <string name="history_note">Dashed lines connect observations across missing days. Statistics use observed prices only.</string>
-    <string name="history_archive">MIMIT price history</string>
-    <string name="history_quarter">Q%1$d %2$d</string>
+    <string name="history_archive">Price history update</string>
     <string name="history_empty">No prices for this period and service.</string>
-    <string name="history_summary">%1$d/%2$d days · %6$s\nMin %3$.3f   Avg %4$.3f   Max %5$.3f</string>
+    <string name="history_summary">Prices available for %1$d of %2$d days · %6$s\nMin %3$.3f   Avg %4$.3f   Max %5$.3f\nMedian %7$.3f   Std. dev. %8$.3f</string>
     <string name="history_change">\nAverage %1$+.2f%% vs previous period (%2$d/%3$d days)</string>
     <string name="history_no_comparison">\nNo data for the previous period</string>
-    <string name="history_loading">Importing %1$s · %2$d/%3$d…</string>
+    <string name="history_loading">Loading prices · %1$s</string>
     <string name="history_failed">Some sources are unavailable. Showing saved prices.</string>
-    <string name="history_loaded">MIMIT · Daily copies from benzina-data on GitHub</string>
+    <string name="history_loaded">Update complete. Data from MIMIT and daily copies from benzina-data.</string>
     <string name="history_range">%1$s – Today · %2$d days</string>
-    <string name="history_busy">Loading prices automatically…</string>
+    <string name="history_busy">Loading prices for the selected period…</string>
+    <string name="history_cursor_price">%1$s · %2$.3f %3$s</string>
+    <string name="history_cursor_missing">%1$s · No price recorded</string>
+    <string name="history_download_percent">Download %1$d%%</string>
+    <string name="history_downloading">Downloading file…</string>
+    <string name="history_processing">Reading saved file…</string>
 </resources>

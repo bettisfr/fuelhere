@@ -36,7 +36,7 @@ public final class DailyPrices {
         return new ArrayList<>(available.subSet(first, true, today, true).descendingSet());
     }
 
-    public static synchronized List<FuelPrice> load(File cache, LocalDate date, long id) throws Exception {
+    public static synchronized List<FuelPrice> load(File cache, LocalDate date, long id, java.util.function.IntConsumer progress) throws Exception {
         String day = DATE.format(date);
         String name = "prezzo_alle_8-" + day + ".csv.gz";
         File file = new File(cache, name);
@@ -45,22 +45,15 @@ public final class DailyPrices {
                     + day.substring(0,4) + "/" + day.substring(4,6) + "/" + name;
             File temp = File.createTempFile("daily", ".part", cache);
             try {
-                HttpText.stream(url, 20000, input -> {
-                    try (OutputStream out = new FileOutputStream(temp)) {
-                        byte[] buffer = new byte[32768];
-                        int total = 0;
-                        for (int n; (n = input.read(buffer)) != -1;) {
-                            if ((total += n) > 4000000) throw new IOException("Oversized daily file");
-                            out.write(buffer, 0, n);
-                        }
-                    }
-                    return null;
-                });
+                try (OutputStream out = new FileOutputStream(temp)) {
+                    HttpText.download(url, 20000, out, 4_000_000, progress);
+                }
                 Files.move(temp.toPath(), file.toPath());
             } finally {
                 temp.delete();
             }
         }
+        progress.accept(-2);
         try (InputStream input = new FileInputStream(file)) {
             return read(input, date, id);
         } catch (IOException error) {

@@ -64,6 +64,33 @@ public final class HttpText {
         }
     }
 
+    /** Streams a bounded download and reports whole percentages when the size is known. */
+    public static void download(String address, int timeoutMs, java.io.OutputStream output, long limit,
+                                java.util.function.IntConsumer progress) throws IOException {
+        HttpURLConnection connection = open(address, timeoutMs);
+        try (InputStream input = connection.getInputStream()) {
+            long length = connection.getContentLengthLong();
+            progress.accept(length > 0 ? 0 : -1);
+            byte[] buffer = new byte[65536];
+            long total = 0;
+            int previous = 0;
+            for (int n; (n = input.read(buffer)) != -1;) {
+                total += n;
+                if (total > limit) throw new IOException("Download exceeds size limit");
+                output.write(buffer, 0, n);
+                if (length > 0) {
+                    int percent = (int) Math.min(100, total * 100 / length);
+                    if (percent != previous) progress.accept(percent);
+                    previous = percent;
+                }
+            }
+            if (length >= 0 && total != length) throw new IOException("Incomplete download");
+            if (previous != 100) progress.accept(100);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
     /** The validators a server sent with a file, to ask it later whether the file has changed. */
     public record Validators(String etag, String lastModified) {
         public static final Validators NONE = new Validators(null, null);

@@ -119,15 +119,19 @@
     <string name="history_days">%1$dg</string>
     <string name="history_best">Minore</string>
     <string name="history_note">Il tratteggio collega le rilevazioni quando mancano dati. Le statistiche usano solo i prezzi rilevati.</string>
-    <string name="history_archive">Storico prezzi MIMIT</string>
-    <string name="history_quarter">T%1$d %2$d</string>
+    <string name="history_archive">Aggiornamento storico</string>
     <string name="history_empty">Nessun prezzo per questo periodo e servizio.</string>
-    <string name="history_summary">%1$d/%2$d giorni · %6$s\nMin %3$.3f   Media %4$.3f   Max %5$.3f</string>
+    <string name="history_summary">Prezzi disponibili per %1$d giorni su %2$d · %6$s\nMin %3$.3f   Media %4$.3f   Max %5$.3f\nMediana %7$.3f   Dev. standard %8$.3f</string>
     <string name="history_change">\nMedia %1$+.2f%% sul periodo precedente (%2$d/%3$d giorni)</string>
     <string name="history_no_comparison">\nDati del periodo precedente assenti</string>
-    <string name="history_loading">Importazione %1$s · %2$d/%3$d…</string>
+    <string name="history_loading">Recupero prezzi · %1$s</string>
     <string name="history_failed">Alcune fonti non sono disponibili. Sono mostrati i prezzi salvati.</string>
-    <string name="history_loaded">MIMIT · Copie giornaliere da benzina-data su GitHub</string>
+    <string name="history_loaded">Recupero completato. Fonte MIMIT e copie giornaliere da benzina-data.</string>
     <string name="history_range">%1$s – Oggi · %2$d giorni</string>
-    <string name="history_busy">Recupero automatico dei prezzi…</string>
+    <string name="history_busy">Recupero prezzi del periodo selezionato…</string>
+    <string name="history_cursor_price">%1$s · %2$.3f %3$s</string>
+    <string name="history_cursor_missing">%1$s · Nessun prezzo rilevato</string>
+    <string name="history_download_percent">Scaricamento %1$d%%</string>
+    <string name="history_downloading">Scaricamento in corso…</string>
+    <string name="history_processing">Lettura del file salvato…</string>
 </resources>

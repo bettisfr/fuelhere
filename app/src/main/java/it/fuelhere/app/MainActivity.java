@@ -895,14 +895,14 @@ public final class MainActivity extends Activity {
 
     private void priceAction(Sheet sheet, FlowLayout row, int icon, int label, View.OnClickListener action) {
         android.widget.ImageButton button = new android.widget.ImageButton(this);
-        button.setBackgroundResource(R.drawable.fuel_button_outlined);
+        button.setBackgroundResource(R.drawable.fuel_price_action);
         button.setImageResource(icon);
-        int inset = sheet.dp(12);
-        button.setPadding(inset, inset, inset, inset);
+        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        button.setPadding(sheet.dp(15), sheet.dp(10), sheet.dp(15), sheet.dp(10));
         button.setContentDescription(getString(label));
         button.setTooltipText(getString(label));
         button.setOnClickListener(action);
-        row.addView(button, sheet.dp(48), sheet.dp(48));
+        row.addView(button, sheet.dp(48), sheet.dp(38));
     }
 
     private TextView detail(LinearLayout body, String text, int style, int bottomDp) {

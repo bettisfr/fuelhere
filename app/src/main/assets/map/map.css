@@ -30,32 +30,30 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 /* A station marker: the price above the brand, with a point at the station's exact position. */
 .pin-anchor { width:0; height:0; }
 .pin { position:absolute; left:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column;
-  align-items:center; filter:drop-shadow(0 1px 2px #0007); }
-.pin .box { display:flex; flex-direction:column; align-items:stretch; width:50px;
-  border-radius:7px; overflow:hidden; border:1.5px solid #fff; background:var(--card); }
-.dark .pin .box { border-color:#cfe3df; }
-.pin .value { padding:1px 2px 0; text-align:center; color:#fff; font:700 14px system-ui,sans-serif;
-  background:var(--none); white-space:nowrap; }
-.pin .brand { display:flex; align-items:center; gap:2px; padding:0 3px 1px; color:var(--ink);
-  font:600 10.5px system-ui,sans-serif; white-space:nowrap; overflow:hidden; }
+  align-items:center; filter:drop-shadow(0 1px 2px #0004); }
+.pin .box { display:flex; flex-direction:column; align-items:stretch; width:58px; height:34px;
+  box-sizing:border-box; border-radius:9px; overflow:hidden; border:1px solid var(--line); background:var(--card); }
+.pin .value { padding:0 6px; text-align:center; color:#fff; background:var(--price-band, var(--none));
+  font:700 13px/18px system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pin .brand { display:flex; align-items:center; justify-content:center; gap:3px; padding:0 4px;
+  color:var(--muted); font:600 10px/14px system-ui,sans-serif; white-space:nowrap; overflow:hidden; }
 .pin .brand span { overflow:hidden; text-overflow:ellipsis; min-width:0; }
-.pin .tip { width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent;
-  border-top:7px solid #fff; margin-top:-1px; }
-.dark .pin .tip { border-top-color:#cfe3df; }
+.pin .tip { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent;
+  border-top:5px solid var(--card); margin-top:-1px; }
 .pin.highway .box { border-style:dashed; }
-/* Open or closed now, as the operator declared; gray when undeclared, hollow until known. */
-.pin .led { flex:none; width:8px; height:8px; border-radius:50%; box-sizing:border-box; }
-.led.open { background:#22c55e; box-shadow:0 0 4px #22c55e; }
-.led.closed { background:#ef4444; box-shadow:0 0 4px #ef4444aa; }
-.led.unknown { background:#9aa5a3; }
-.led.none { border:1.5px solid var(--muted); }
-.pin .value.band0 { background:var(--band0); } .pin .value.band1 { background:var(--band1); }
-.pin .value.band2 { background:var(--band2); } .pin .value.band3 { background:var(--band3); }
-.pin .value.band4 { background:var(--band4); }
-.pin .value.suspect { opacity:.85; }
-.pin .value.empty { color:#fff; opacity:.75; }
+/* Open or closed now, as declared by the operator. */
+.pin .led { flex:none; width:6px; height:6px; border-radius:50%; box-sizing:border-box; }
+.led.open { background:#22c55e; }
+.led.closed { background:#ef4444; }
+.led.unknown { background:var(--none); }
+.led.none { border:1px solid var(--muted); }
+.pin .value.band0 { --price-band:var(--band0); }
+.pin .value.band1 { --price-band:var(--band1); }
+.pin .value.band2 { --price-band:var(--band2); }
+.pin .value.band3 { --price-band:var(--band3); }
+.pin .value.band4 { --price-band:var(--band4); }
+.pin .value.empty { opacity:.85; }
 
-/* A group of stations: how many, and the lowest price among them. */
 .cluster { display:flex; flex-direction:column; align-items:center; justify-content:center; box-sizing:border-box;
   border-radius:50%; background:var(--card); color:var(--ink); border:3px solid var(--none);
   box-shadow:0 1px 4px #0005; font:600 11px system-ui,sans-serif; line-height:1.15; }
@@ -92,8 +90,8 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .popup-status.open { color:#22a55a; } .popup-status.closed { color:#e04040; } .popup-status.unknown { color:var(--muted); }
 
 .price-actions { display:flex; gap:8px; margin:6px 0; }
-.button.price-action { display:grid; place-items:center; width:48px; height:48px; padding:0; border-radius:50%; }
-.price-action svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2;
+.button.price-action { display:grid; place-items:center; width:48px; height:38px; padding:0; border:0; border-radius:18px; background:var(--subtle); }
+.price-action svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2;
   stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
-.price-action:active { background:var(--subtle); }
+.button.price-action:active { background:var(--line); }
 .price-action:disabled { opacity:.55; }
