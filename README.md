@@ -19,3 +19,7 @@ The debug build installs as **FuelHere Debug** (`it.fuelhere.app.debug`) and can
 ```
 
 The app bundles the Roboto typeface. [Roboto](https://github.com/googlefonts/roboto-classic) · [SIL Open Font License](app/src/main/assets/licenses/roboto.txt)
+
+## License
+
+This program is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License version 3](LICENSE) or, at your option, any later version. The bundled Roboto typeface keeps its own licence.
