@@ -60,6 +60,9 @@
     <string name="map_data_credit">Prices: MIMIT</string>
 
     <string name="data_title">MIMIT data</string>
+    <string name="data_updating">Updating prices…</string>
+    <string name="data_updated">Prices up to date: %1$s</string>
+    <string name="data_update_failed">Could not update, showing prices from %1$s</string>
     <string name="data_loading">Downloading stations and prices…</string>
     <string name="data_failed">Could not download the MIMIT data.</string>
     <string name="data_summary">Extraction of %1$s: %2$s stations and %3$s prices.</string>

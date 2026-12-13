@@ -22,13 +22,19 @@ public final class MimitRefresh {
 
     private MimitRefresh() {}
 
-    /** Downloads changed files unless the last check was recent and {@code force} is false. */
-    public static StationDatabase.Summary refresh(StationDatabase db, boolean force) throws Exception {
+    /** Whether the files should be checked: never checked, or not for a few hours, or nothing stored. */
+    public static boolean due(StationDatabase db) {
         long now = System.currentTimeMillis();
         String checked = db.meta("checked_at");
         boolean recent = checked != null && now - Long.parseLong(checked) < CHECK_INTERVAL_MS
                 && now >= Long.parseLong(checked);
-        if (force || !recent || db.summary().stations() == 0) {
+        return !recent || db.summary().stations() == 0;
+    }
+
+    /** Downloads changed files unless the last check was recent and {@code force} is false. */
+    public static StationDatabase.Summary refresh(StationDatabase db, boolean force) throws Exception {
+        long now = System.currentTimeMillis();
+        if (force || due(db)) {
             long started = System.nanoTime();
             boolean stations = download(db, "stations", MimitCsv.STATIONS, (reader, extraction) ->
                     db.replaceStations(sink -> extraction[0] = MimitCsv.readStations(reader, sink::station)));

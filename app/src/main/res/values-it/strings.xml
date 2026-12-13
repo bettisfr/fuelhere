@@ -59,6 +59,9 @@
     <string name="map_data_credit">Prezzi: MIMIT</string>
 
     <string name="data_title">Dati MIMIT</string>
+    <string name="data_updating">Aggiornamento dei prezzi…</string>
+    <string name="data_updated">Prezzi aggiornati al %1$s</string>
+    <string name="data_update_failed">Aggiornamento non riuscito, prezzi del %1$s</string>
     <string name="data_loading">Scaricamento di impianti e prezzi…</string>
     <string name="data_failed">Impossibile scaricare i dati MIMIT.</string>
     <string name="data_summary">Estrazione del %1$s: %2$s impianti e %3$s prezzi.</string>

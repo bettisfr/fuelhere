@@ -331,7 +331,10 @@ public final class MainActivity extends Activity {
         countNearby();
     }
 
-    /** Brings the phone's copy of the MIMIT files up to date, downloading only what changed. */
+    /**
+     * Shows the stations already on the phone at once, then brings them up to date in the background,
+     * downloading only files MIMIT changed; a note at the bottom of the map tells how that went.
+     */
     private void loadData(boolean force) {
         if (dataLoading) return;
         dataLoading = true;
@@ -339,25 +342,76 @@ public final class MainActivity extends Activity {
         render();
         StationDatabase db = StationDatabase.get(this);
         Background.IO.execute(() -> {
+            StationDatabase.Summary stored = db.summary();
+            boolean haveData = stored.stations() > 0;
+            boolean check = force || MimitRefresh.due(db);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (haveData) {
+                    data = stored;
+                    stationMap.reload();
+                    countNearby();
+                }
+                if (check && haveData) showNote(getString(R.string.data_updating), 0);
+                render();
+            });
+            if (!check) {
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    dataLoading = false;
+                    render();
+                });
+                return;
+            }
             StationDatabase.Summary summary;
+            boolean failed = false;
             try {
                 summary = MimitRefresh.refresh(db, force);
             } catch (Exception error) {
                 android.util.Log.w("FuelHere", "MIMIT refresh failed", error);
+                failed = true;
                 summary = db.summary();
                 if (summary.stations() == 0) summary = null;
             }
             StationDatabase.Summary result = summary;
+            boolean refreshFailed = failed;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 dataLoading = false;
                 dataFailed = result == null;
+                boolean changed = result != null && !result.equals(stored);
                 data = result;
+                if (changed) {
+                    stationMap.reload();
+                    countNearby();
+                }
+                if (result != null && haveData) {
+                    String day = pricesDay(result);
+                    showNote(getString(refreshFailed ? R.string.data_update_failed : R.string.data_updated, day),
+                            NOTE_MS);
+                }
                 render();
-                countNearby();
-                stationMap.reload();
             });
         });
+    }
+
+    private static final long NOTE_MS = 2500;
+    private String note;
+    private final Runnable hideNote = () -> {
+        note = null;
+        render();
+    };
+
+    /** A short note over the map, such as "Updating prices…"; it stays until replaced when {@code ms} is 0. */
+    private void showNote(String text, long ms) {
+        main.removeCallbacks(hideNote);
+        note = text;
+        if (ms > 0) main.postDelayed(hideNote, ms);
+    }
+
+    private String pricesDay(StationDatabase.Summary summary) {
+        return summary.pricesExtraction() == null ? "–" : LocalDate.parse(summary.pricesExtraction())
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale()));
     }
 
     /** Counts the stations in a box of about 5 km around the phone. */
@@ -496,12 +550,12 @@ public final class MainActivity extends Activity {
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
         filterLabel.setText(getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode))));
-        boolean showStatus = data == null && (dataLoading || dataFailed);
-        mapStatus.setVisibility(showStatus ? View.VISIBLE : View.GONE);
-        if (showStatus) {
-            mapStatus.setText(dataFailed ? getString(R.string.data_failed) + " " + getString(R.string.retry)
-                    : getString(R.string.data_loading));
-        }
+        String status = null;
+        if (data == null && dataFailed) status = getString(R.string.data_failed) + " " + getString(R.string.retry);
+        else if (data == null && dataLoading) status = getString(R.string.data_loading);
+        else if (note != null) status = note;
+        mapStatus.setVisibility(status != null ? View.VISIBLE : View.GONE);
+        if (status != null) mapStatus.setText(status);
     }
 
     private String coordinates() {
