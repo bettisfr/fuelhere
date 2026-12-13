@@ -581,6 +581,20 @@ public final class MainActivity extends Activity {
         render();
     }
 
+    /** Each fuel's color on the map's fuel chip, distinct at a glance. */
+    public static int fuelColor(FuelType type) {
+        return switch (type) {
+            case GASOLINE -> 0xff2fa65a;
+            case PREMIUM_GASOLINE -> 0xff1f7a43;
+            case DIESEL -> 0xffe0a020;
+            case PREMIUM_DIESEL -> 0xffc07a10;
+            case HVO -> 0xff7aa83a;
+            case LPG -> 0xff2f80d0;
+            case CNG -> 0xff3aa8b8;
+            case LNG, OTHER -> 0xff7a6ad0;
+        };
+    }
+
     public static int fuelName(FuelType type) {
         return switch (type) {
             case GASOLINE -> R.string.fuel_gasoline;
@@ -629,9 +643,11 @@ public final class MainActivity extends Activity {
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
         if (!onMap) renderList();
-        String label = getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode)));
-        if (filter.active() > 0) label = getString(R.string.filter_label_more, label, filter.active());
-        filterLabel.setText(label);
+        // Only the fuel, with a pump in its color: the other filters live in the Filters sheet.
+        filterLabel.setText(fuelName(fuel));
+        filterLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_pump, 0, 0, 0);
+        filterLabel.setCompoundDrawablePadding(Math.round(6 * getResources().getDisplayMetrics().density));
+        filterLabel.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(fuelColor(fuel)));
         String status = null;
         if (data == null && dataFailed) status = getString(R.string.data_failed) + " " + getString(R.string.retry);
         else if (data == null && dataLoading) status = getString(R.string.data_loading);

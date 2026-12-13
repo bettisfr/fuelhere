@@ -95,28 +95,44 @@
                     android:indeterminateTint="@color/fuel_accent"
                     android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/filter_label"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    style="@style/FuelText.Chip"
-                    android:layout_width="wrap_content"
+                <!-- The filter and the average share one row: a long filter shortens, the average stays whole. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="top|start"
-                    android:layout_margin="10dp"
-                    android:elevation="2dp" />
+                    android:layout_gravity="top"
+                    android:baselineAligned="false"
+                    android:clipToPadding="false"
+                    android:gravity="top"
+                    android:orientation="horizontal"
+                    android:padding="10dp">
 
-                <TextView
-                    android:id="@+id/average_label"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    style="@style/FuelText.Chip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top|end"
-                    android:layout_margin="10dp"
-                    android:elevation="2dp"
-                    android:visibility="gone" />
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clipToPadding="false">
+
+                        <TextView
+                            android:id="@+id/filter_label"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            style="@style/FuelText.Chip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="start"
+                            android:elevation="2dp" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/average_label"
+                        android:maxLines="1"
+                        style="@style/FuelText.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:elevation="2dp"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <ImageButton
                     android:id="@+id/locate_me"
