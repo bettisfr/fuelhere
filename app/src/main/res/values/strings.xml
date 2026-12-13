@@ -32,7 +32,6 @@
     <string name="fuel_attended">Full-serve</string>
     <string name="fuel_choice_title">Fuel</string>
     <string name="mode_choice_title">Service</string>
-    <string name="map_price_line">%1$s €/l · %2$s</string>
     <string name="map_reported">Reported on %1$s</string>
     <string name="map_no_price">No price for this fuel</string>
     <string name="brand_unbranded">No brand</string>

@@ -155,37 +155,42 @@ function updateHours(info) {
 }
 
 function popup(station) {
-    const box = element('div');
+    const box = element('div', 'sheet');
     box.append(element('div', 'popup-title', station.brand));
-    if (station.name) box.append(element('div', null, station.name));
+    if (station.name) box.append(element('div', 'popup-name', station.name));
     box.append(element('div', 'popup-muted', station.address));
+    const price = element('div', 'popup-price');
     if (station.price != null) {
-        box.append(element('div', 'popup-price', station.priceLine));
-        box.append(element('div', 'popup-muted', station.reported));
+        price.append(element('span', 'popup-value', station.price + ' €/l'), element('span', 'tag', station.service));
+        box.append(price, element('div', 'popup-small', station.reported));
     } else {
-        box.append(element('div', 'popup-muted', station.noPrice));
+        box.append(element('div', 'popup-small', station.noPrice));
     }
     if (station.open) {
         const hours = element('div', 'popup-hours');
         hours.append(element('div', 'popup-status ' + station.open, station.openText));
-        if (station.hoursToday) hours.append(element('div', null, station.hoursToday));
-        if (station.services) hours.append(element('div', 'popup-muted', station.services));
-        if (station.phone) hours.append(element('div', 'popup-muted', station.phone));
+        if (station.hoursToday) hours.append(element('div', 'popup-small', station.hoursToday));
+        if (station.services) {
+            const tags = element('div', 'tags');
+            for (const name of station.services) tags.append(element('span', 'tag', name));
+            hours.append(tags);
+        }
+        if (station.phone) {
+            const phone = element('a', 'popup-phone', station.phone);
+            phone.href = 'tel:' + station.phone.replace(/[^0-9+]/g, '');
+            hours.append(phone);
+        }
         box.append(hours);
     }
-    const directions = element('a', 'popup-directions', station.directionsText);
-    directions.href = '#';
-    directions.addEventListener('click', event => {
-        event.preventDefault();
-        FuelHere.directions(station.lat, station.lng, station.brand + ' ' + (station.name || ''));
-    });
-    const star = element('a', 'popup-favorite', (station.favorite ? '★ ' : '☆ ')
-        + (station.favorite ? favoriteTexts.on : favoriteTexts.off));
-    star.href = '#';
-    star.addEventListener('click', event => {
-        event.preventDefault();
+    const directions = element('button', 'button filled', station.directionsText);
+    directions.addEventListener('click', () =>
+        FuelHere.directions(station.lat, station.lng, station.brand + ' ' + (station.name || '')));
+    const star = element('button', 'button outlined star', station.favorite ? '★' : '☆');
+    star.title = station.favorite ? favoriteTexts.on : favoriteTexts.off;
+    star.addEventListener('click', () => {
         station.favorite = FuelHere.toggleFavorite(station.id);
-        star.textContent = (station.favorite ? '★ ' : '☆ ') + (station.favorite ? favoriteTexts.on : favoriteTexts.off);
+        star.textContent = station.favorite ? '★' : '☆';
+        star.title = station.favorite ? favoriteTexts.on : favoriteTexts.off;
     });
     const actions = element('div', 'popup-actions');
     actions.append(directions, star);

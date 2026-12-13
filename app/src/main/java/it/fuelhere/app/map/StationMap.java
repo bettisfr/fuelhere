@@ -113,9 +113,10 @@ public final class StationMap {
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (request.isForMainFrame() && "https".equals(uri.getScheme())) {
+                boolean dial = "tel".equals(uri.getScheme());
+                if (request.isForMainFrame() && ("https".equals(uri.getScheme()) || dial)) {
                     try {
-                        activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        activity.startActivity(new Intent(dial ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, uri));
                     } catch (android.content.ActivityNotFoundException ignored) { }
                 }
                 return true;
@@ -296,10 +297,8 @@ public final class StationMap {
         item.put("openText", HoursText.status(activity, status));
         String today = HoursText.today(activity, hours, now);
         if (today != null) item.put("hoursToday", today);
-        String services = HoursText.services(activity, hours);
-        if (services != null) item.put("services", services);
-        String phone = HoursText.phone(activity, hours);
-        if (phone != null) item.put("phone", phone);
+        if (!hours.services().isEmpty()) item.put("services", new JSONArray(hours.services()));
+        if (hours.phone() != null) item.put("phone", hours.phone());
         return item;
     }
 
@@ -363,8 +362,7 @@ public final class StationMap {
                 if (station.priced()) {
                     item.put("price", price(station.price()));
                     item.put("band", plausible.test(station.price()) ? bands.band(station.price()) : -1);
-                    item.put("priceLine", activity.getString(R.string.map_price_line, price(station.price()),
-                            activity.getString(station.self() ? R.string.fuel_self : R.string.fuel_attended)));
+                    item.put("service", activity.getString(station.self() ? R.string.fuel_self : R.string.fuel_attended));
                     item.put("reported", activity.getString(R.string.map_reported,
                             day.format(Instant.ofEpochSecond(station.reportedAt()))));
                 } else {
