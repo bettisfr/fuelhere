@@ -36,6 +36,8 @@ import it.fuelhere.app.data.StationLists;
 import it.fuelhere.app.map.Brands;
 import it.fuelhere.app.map.PlausiblePrices;
 import it.fuelhere.app.providers.MimitHours;
+import it.fuelhere.app.providers.MimitLive;
+import it.fuelhere.app.data.FuelPrice;
 import it.fuelhere.app.ui.Sheet;
 import it.fuelhere.app.ui.FlowLayout;
 import it.fuelhere.app.ui.Directions;
@@ -774,7 +776,8 @@ public final class MainActivity extends Activity {
         TextView value = new TextView(this, null, 0, R.style.FuelText_SheetTitle);
         value.setTextSize(30);
         value.setTextColor(getColor(R.color.fuel_accent));
-        value.setText(station.priced() ? String.format(locale, "%.3f €/l", station.price()) : "–");
+        value.setText(station.priced() ? String.format(locale, "%.3f %s", station.price(),
+                fuel == FuelType.CNG || fuel == FuelType.LNG ? "€/kg" : "€/l") : "–");
         price.addView(value);
         if (station.priced()) {
             TextView service = new TextView(this, null, 0, R.style.FuelText_Tag);
@@ -790,6 +793,7 @@ public final class MainActivity extends Activity {
         if (!Double.isNaN(row.km())) when += " · " + distance(row.km());
         detail(body, getString(fuelName(fuel)) + " · " + when, R.style.FuelText_Body_Muted, 4);
 
+        addLiveCheck(sheet, station, fuel, mode, locale);
         sheet.section(R.string.hours_title);
         TextView status = detail(body, "…", R.style.FuelText_Subhead, 2);
         TextView today = detail(body, "", R.style.FuelText_Body_Muted, 8);
@@ -864,6 +868,41 @@ public final class MainActivity extends Activity {
         star[0].setContentDescription(getString(Favorites.contains(this, station.id())
                 ? R.string.favorite_remove : R.string.favorite_add));
         sheet.show();
+    }
+
+    private void addLiveCheck(Sheet sheet, MapStation station, FuelType type, FuelMode service, Locale locale) {
+        FlowLayout actions = sheet.chips();
+        TextView message = detail(sheet.body(), "", R.style.FuelText_Body_Muted, 4);
+        message.setVisibility(View.GONE);
+        StationDatabase db = StationDatabase.get(this);
+        sheet.chip(actions, getString(R.string.live_check), false, button -> {
+            button.setEnabled(false);
+            message.setVisibility(View.VISIBLE);
+            message.setText(R.string.live_loading);
+            Background.IO.execute(() -> {
+                FuelPrice result;
+                try {
+                    result = MimitLive.load(db, station.id(), type, service);
+                } catch (Exception unavailable) {
+                    result = null;
+                }
+                FuelPrice offer = result;
+                runOnUiThread(() -> {
+                    if (isDestroyed() || !button.isAttachedToWindow()) return;
+                    button.setEnabled(true);
+                    if (offer == null || (station.priced() && offer.reportedAt() < station.reportedAt())) {
+                        message.setText(R.string.live_unavailable);
+                        return;
+                    }
+                    String date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                            .withLocale(locale).withZone(java.time.ZoneId.of("Europe/Rome"))
+                            .format(java.time.Instant.ofEpochSecond(offer.reportedAt()));
+                    String unit = type == FuelType.CNG || type == FuelType.LNG ? "€/kg" : "€/l";
+                    message.setText(getString(R.string.live_result, offer.price(), unit,
+                            getString(offer.self() ? R.string.fuel_self : R.string.fuel_attended), date));
+                });
+            });
+        });
     }
 
     private TextView detail(LinearLayout body, String text, int style, int bottomDp) {
