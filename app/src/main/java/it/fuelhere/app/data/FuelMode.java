@@ -1,4 +1,4 @@
 package it.fuelhere.app.data;
 
-/** Which prices count: self-service only, attended only, or the lower of the two at each station. */
+/** Which service the prices are for: self-serve only, full-serve only, or either, taking the lower price. */
 public enum FuelMode { LOWEST, SELF, ATTENDED }

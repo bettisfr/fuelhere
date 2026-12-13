@@ -453,9 +453,9 @@ public final class MainActivity extends Activity {
 
     static int modeName(FuelMode mode) {
         return switch (mode) {
-            case LOWEST -> R.string.fuel_mode_lowest;
-            case SELF -> R.string.fuel_self;
-            case ATTENDED -> R.string.fuel_attended;
+            case LOWEST -> R.string.mode_any;
+            case SELF -> R.string.mode_self_only;
+            case ATTENDED -> R.string.mode_full_only;
         };
     }
 

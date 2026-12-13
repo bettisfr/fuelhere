@@ -28,11 +28,13 @@
     <string name="fuel_lpg">GPL</string>
     <string name="fuel_cng">Metano</string>
     <string name="fuel_lng">GNL</string>
-    <string name="fuel_mode_lowest">Prezzo più basso</string>
+    <string name="mode_any">Self o servito</string>
+    <string name="mode_self_only">Solo self</string>
+    <string name="mode_full_only">Solo servito</string>
     <string name="fuel_self">Self</string>
     <string name="fuel_attended">Servito</string>
     <string name="fuel_choice_title">Carburante</string>
-    <string name="mode_choice_title">Prezzi</string>
+    <string name="mode_choice_title">Servizio</string>
     <string name="map_price_line">%1$s €/l · %2$s</string>
     <string name="map_reported">Comunicato il %1$s</string>
     <string name="map_no_price">Nessun prezzo per questo carburante</string>

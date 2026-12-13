@@ -29,11 +29,13 @@
     <string name="fuel_lpg">LPG</string>
     <string name="fuel_cng">CNG</string>
     <string name="fuel_lng">LNG</string>
-    <string name="fuel_mode_lowest">Lowest price</string>
-    <string name="fuel_self">Self-service</string>
-    <string name="fuel_attended">Attended</string>
+    <string name="mode_any">Self-serve or full-serve</string>
+    <string name="mode_self_only">Self-serve only</string>
+    <string name="mode_full_only">Full-serve only</string>
+    <string name="fuel_self">Self-serve</string>
+    <string name="fuel_attended">Full-serve</string>
     <string name="fuel_choice_title">Fuel</string>
-    <string name="mode_choice_title">Prices</string>
+    <string name="mode_choice_title">Service</string>
     <string name="map_price_line">%1$s €/l · %2$s</string>
     <string name="map_reported">Reported on %1$s</string>
     <string name="map_no_price">No price for this fuel</string>
