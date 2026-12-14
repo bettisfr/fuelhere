@@ -27,6 +27,8 @@ function initialize(options) {
     setMapStyle(options.mapStyle);
     map = L.map('map', {zoomControl: false, minZoom: 5, maxZoom: 19, zoomSnap: 0.5})
         .setView(options.center, options.zoom);
+    // Bottom left: the fuel and average chips cover the top, the location button the bottom right.
+    L.control.zoom({position: 'bottomleft'}).addTo(map);
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, className: 'basemap',
