@@ -82,6 +82,7 @@ function showStations(data) {
     priceTexts = {history: data.history, check: data.checkPrice, loading: data.checking, cheapest: data.cheapestText};
     hideClosed = data.hideClosed;
     favoriteTexts = {on: data.favoriteOn, off: data.favoriteOff};
+    markCheapest(data.stations);
     groups.clearLayers();
     for (const group of data.clusters) {
         const size = group.count >= 1000 ? 50 : group.count >= 100 ? 46 : 40;
@@ -137,6 +138,17 @@ function showStations(data) {
     }
     pins = next;
     lastShown = shown;
+}
+
+// Marks the stations on screen with the lowest compared price. The data also covers a margin around the
+// view, so that stations at the edges do not pop in while panning; the margin does not count here.
+function markCheapest(list) {
+    const view = map.getBounds();
+    const visible = list.filter(station => station.value != null && view.contains([station.lat, station.lng]));
+    const lowest = Math.min(...visible.map(station => station.value));
+    for (const station of list) {
+        station.cheapest = station.value === lowest && view.contains([station.lat, station.lng]);
+    }
 }
 
 const HOURS_KEYS = ['open', 'openText', 'hoursToday', 'services', 'phone'];
