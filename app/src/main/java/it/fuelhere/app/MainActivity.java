@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
         if (requestCode != SETTINGS) return;
         if (appliedTheme != FuelTheme.preference(this) || appliedLanguage != FuelLanguage.preference(this)) recreate();
         else {
-            // The grouping or the map style may have changed.
+            // The map style may have changed.
             stationMap.applyMapStyle();
             stationMap.reload();
         }

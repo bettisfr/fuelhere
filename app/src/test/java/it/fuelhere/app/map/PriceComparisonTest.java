@@ -25,8 +25,8 @@ public class PriceComparisonTest {
         for (int i = 0; i < MapClusters.SINGLES; i++) stations.add(station(i + 10, 1.90, NOW));
         var comparison = new PriceComparison(stations, Map.of(estimate.id(), source), NOW);
         assertEquals(1.90, comparison.average("EUR"), 1e-9);
-        assertEquals(-1, comparison.band(old));
-        assertEquals(-1, comparison.band(undated));
+        assertTrue(Double.isNaN(comparison.shade(old)));
+        assertTrue(Double.isNaN(comparison.shade(undated)));
         assertFalse(comparison.belowAverage(estimate));
         var clustered = MapClusters.buildWithStationFilter(stations, 8, comparison::eligible);
         assertEquals(1.90, clustered.clusters().get(0).lowest(), 1e-9);

@@ -88,10 +88,12 @@ function showStations(data) {
         const html = element('div');
         html.append(element('b', null, group.countText));
         if (group.price) html.append(element('span', null, group.price));
-        const icon = L.divIcon({className: 'cluster' + (group.band >= 0 ? ' band' + group.band : ''),
+        const icon = L.divIcon({className: 'cluster' + (group.shade != null ? ' shaded' : ''),
             html, iconSize: [size, size]});
-        L.marker([group.lat, group.lng], {icon, keyboard: false}).addTo(groups)
+        const marker = L.marker([group.lat, group.lng], {icon, keyboard: false}).addTo(groups)
             .on('click', () => map.setView([group.lat, group.lng], Math.min(map.getZoom() + 2, 17)));
+        // The ring takes the color of the group's lowest price.
+        if (group.shade != null) marker.getElement().style.setProperty('--price-shade', priceColor(group.shade));
     }
     const next = new Map();
     for (const station of data.stations) {
@@ -111,7 +113,7 @@ function showStations(data) {
         } else {
             const pin = {station};
             pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name})
-                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -29]});
+                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -24]});
             next.set(station.id, pin);
         }
     }
@@ -142,18 +144,26 @@ function copyHours(from, to) {
     for (const key of HOURS_KEYS) if (from[key] != null) to[key] = from[key];
 }
 
-// Price above, brand below, and a tip at the station: the marker is anchored at the tip.
+// A price's color from its shade, -1 cheapest to 1 priciest: green, orange at the average, red, blended in
+// between. The three colors come from the theme.
+function priceColor(shade) {
+    const style = getComputedStyle(document.documentElement);
+    const rgb = name => style.getPropertyValue(name).trim().match(/[0-9a-f]{2}/gi).map(hex => parseInt(hex, 16));
+    const from = rgb('--price-average');
+    const to = rgb(shade < 0 ? '--price-cheap' : '--price-dear');
+    const t = Math.min(1, Math.abs(shade));
+    return 'rgb(' + from.map((value, i) => Math.round(value + (to[i] - value) * t)).join(',') + ')';
+}
+
+// Only the price, with a tip at the station: the marker is anchored at the tip. Brand and opening hours are in
+// the popup.
 function pinIcon(station) {
     const priced = station.price != null;
     const pin = element('div', 'pin' + (station.highway ? ' highway' : ''));
-    const box = element('div', 'box');
-    const valueClass = !priced ? 'empty' : station.band >= 0 ? 'band' + station.band : 'suspect';
-    box.append(element('div', 'value ' + valueClass, priced ? station.price : '–'));
-    const brand = element('div', 'brand');
-    // Open, closed or undeclared now; hollow until the station's hours are fetched.
-    brand.append(element('i', 'led ' + (station.open || 'none')), element('span', null, station.brand));
-    box.append(brand);
-    pin.append(box, element('div', 'tip'));
+    pin.classList.add(!priced ? 'empty' : station.shade != null ? 'shaded' : 'suspect');
+    // The price and the tip below it share the price's color.
+    if (station.shade != null) pin.style.setProperty('--price-shade', priceColor(station.shade));
+    pin.append(element('div', 'value', priced ? station.price : '–'), element('div', 'tip'));
     return L.divIcon({className: 'pin-anchor', html: pin, iconSize: [0, 0], iconAnchor: [0, 0]});
 }
 

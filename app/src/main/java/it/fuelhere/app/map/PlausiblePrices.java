@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 /**
  * Operators sometimes report a price with a typo, such as 1.116 for 1.916. Prices far from the median of
- * those in view are treated as doubtful: they are still shown, but they set no color band and no group minimum.
+ * those in view are treated as doubtful: they are still shown, but they set no color and no group minimum.
  */
 public final class PlausiblePrices {
     static final double LOW = 0.88;

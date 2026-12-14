@@ -6,8 +6,8 @@
   --card:#fff;
   --subtle:#eef4f2; --line:#d8e0de; --on-accent:#fff;
   --map:#dfe7e5;
-  /* Below, about and above the average price in view. */
-  --band0:#1b7a3e; --band1:#5c6875; --band2:#b3261e;
+  /* The cheapest, average and priciest prices in view; the map blends between them. */
+  --price-cheap:#1b7a3e; --price-average:#c46200; --price-dear:#b3261e;
   --none:#7c8a88;
 }
 :root.dark {
@@ -18,7 +18,7 @@
   --card:#1a2c2a;
   --subtle:#243b38; --line:#2f4744; --on-accent:#0f2a26;
   --map:#17302d;
-  --band0:#2e9b56; --band1:#7d8996; --band2:#cf4239;
+  --price-cheap:#2e9b56; --price-average:#cf7a2a; --price-dear:#cf4239;
   --none:#5f6f6d;
 }
 html, body { height:100%; margin:0; background:var(--map); font-family:system-ui,sans-serif; }
@@ -33,30 +33,18 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .dark #map .leaflet-control-attribution { background:var(--card); color:var(--ink); }
 .leaflet-control-attribution a { color:var(--accent); }
 
-/* A station marker: the price above the brand, with a point at the station's exact position. */
+/* A station marker: its price, with a point at the station's exact position. */
 .pin-anchor { width:0; height:0; }
 .pin { position:absolute; left:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column;
-  align-items:center; filter:drop-shadow(0 1px 2px #0004); }
-.pin .box { display:flex; flex-direction:column; align-items:stretch; width:58px; height:34px;
-  box-sizing:border-box; border-radius:9px; overflow:hidden; border:1px solid var(--line); background:var(--card); }
-.pin .value { padding:0 6px; text-align:center; color:#fff; background:var(--price-band, var(--none));
+  align-items:center; filter:drop-shadow(0 1px 2px #0005); }
+.pin .value { min-width:40px; box-sizing:border-box; padding:1px 6px; border-radius:8px; text-align:center;
+  color:#fff; background:var(--price-band, var(--none)); border:1px solid #fff6;
   font:700 13px/18px system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.pin .brand { display:flex; align-items:center; justify-content:center; gap:3px; padding:0 4px;
-  color:var(--muted); font:600 10px/14px system-ui,sans-serif; white-space:nowrap; overflow:hidden; }
-.pin .brand span { overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .pin .tip { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent;
-  border-top:5px solid var(--card); margin-top:-1px; }
-.pin.highway .box { border-style:dashed; }
-/* Open or closed now, as declared by the operator. */
-.pin .led { flex:none; width:6px; height:6px; border-radius:50%; box-sizing:border-box; }
-.led.open { background:#22c55e; }
-.led.closed { background:#ef4444; }
-.led.unknown { background:var(--none); }
-.led.none { border:1px solid var(--muted); }
-.pin .value.band0 { --price-band:var(--band0); }
-.pin .value.band1 { --price-band:var(--band1); }
-.pin .value.band2 { --price-band:var(--band2); }
-.pin .value.empty { opacity:.85; }
+  border-top:5px solid var(--price-band, var(--none)); margin-top:-1px; }
+.pin.highway .value { border:1.5px dashed #fff; }
+.pin.shaded { --price-band:var(--price-shade); }
+.pin.empty .value { opacity:.85; }
 
 .cluster { display:flex; flex-direction:column; align-items:center; justify-content:center; box-sizing:border-box;
   border-radius:50%; background:var(--card); color:var(--ink); border:3px solid var(--none);
@@ -64,8 +52,7 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .cluster div { display:flex; flex-direction:column; align-items:center; }
 .cluster b { font-size:13px; }
 .cluster span { font-size:10px; }
-.cluster.band0 { border-color:var(--band0); background:var(--card); } .cluster.band1 { border-color:var(--band1); background:var(--card); }
-.cluster.band2 { border-color:var(--band2); background:var(--card); }
+.cluster.shaded { border-color:var(--price-shade); background:var(--card); }
 
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--card); color:var(--ink); }
 .leaflet-popup-content-wrapper { border-radius:20px; box-shadow:0 4px 18px #0006; }

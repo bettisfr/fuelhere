@@ -74,13 +74,6 @@ public final class SettingsActivity extends Activity {
             it.fuelhere.app.map.StationMap.saveMapStyle(this, index);
             showOverview();
         });
-        // In the order of MapClusters.Grouping.
-        choice(screen, R.id.setting_group, new String[]{getString(R.string.group_off), getString(R.string.group_light),
-                getString(R.string.group_normal), getString(R.string.group_strong)},
-                () -> it.fuelhere.app.map.StationMap.grouping(this).ordinal(), index -> {
-            it.fuelhere.app.map.StationMap.saveGrouping(this, it.fuelhere.app.map.MapClusters.Grouping.values()[index]);
-            showOverview();
-        });
         subpage(screen, R.id.setting_about, null, this::showAbout);
         subpage(screen, R.id.setting_credits, null, this::addCredits);
         setContentView(screen);
