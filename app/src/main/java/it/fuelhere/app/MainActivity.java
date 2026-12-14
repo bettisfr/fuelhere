@@ -135,6 +135,8 @@ public final class MainActivity extends Activity {
         filter = MapFilter.decode(choices.getString("filter", null));
         filterLabel.setOnClickListener(view -> chooseFilters());
         findViewById(R.id.open_filters).setOnClickListener(view -> chooseFilters());
+        // Downloads the stations and prices again, even when they were checked a moment ago.
+        findViewById(R.id.refresh_data).setOnClickListener(view -> loadData(true));
         mapStatus.setOnClickListener(view -> {
             if (dataFailed) loadData(true);
         });
@@ -674,6 +676,9 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        View refresh = findViewById(R.id.refresh_data);
+        refresh.setEnabled(!dataLoading);
+        refresh.setAlpha(dataLoading ? 0.4f : 1f);
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setSelected(tab == each);
         placeHeader.setText(placeName != null ? placeName : getString(R.string.current_location));
         placeHeader.setCompoundDrawablesRelativeWithIntrinsicBounds(

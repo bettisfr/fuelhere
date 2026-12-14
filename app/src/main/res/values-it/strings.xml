@@ -167,4 +167,5 @@
     <string name="map_style_standard">Standard</string>
     <string name="map_style_soft">Tenue</string>
     <string name="map_style_gray">Grigia</string>
+    <string name="refresh_data">Scarica di nuovo i prezzi</string>
 </resources>
