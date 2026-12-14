@@ -92,6 +92,6 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .button.price-action:active { background:var(--line); }
 .price-action:disabled { opacity:.55; }
 
-/* The zoom buttons, in the app's colors. */
-#map .leaflet-control-zoom { border:none; border-radius:12px; overflow:hidden; box-shadow:0 1px 4px #0004; margin-bottom:16px; }
+/* The zoom buttons, in the app's colors, centered over the 48dp location button 12dp from the edge. */
+#map .leaflet-control-zoom { border:none; border-radius:12px; overflow:hidden; box-shadow:0 1px 4px #0004; margin-right:16px; margin-bottom:84px; }
 #map .leaflet-control-zoom a { width:40px; height:40px; line-height:40px; font-size:22px; background:var(--card); color:var(--accent); border-color:var(--line); }
