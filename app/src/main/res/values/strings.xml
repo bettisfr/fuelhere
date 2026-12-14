@@ -173,4 +173,5 @@
     <string name="map_style_soft">Soft</string>
     <string name="map_style_gray">Gray</string>
     <string name="refresh_data">Download prices again</string>
+    <string name="map_cheapest">MIN</string>
 </resources>

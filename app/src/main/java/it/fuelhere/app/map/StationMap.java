@@ -491,6 +491,13 @@ public final class StationMap {
         if (chosen.belowAverage()) stations = stations.stream().filter(comparison::belowAverage).collect(java.util.stream.Collectors.toList());
         MapClusters.Result result = MapClusters.buildWithStationFilter(stations, zoom,
                 station -> displayCurrency != null && comparison.eligible(station));
+        // The lowest compared price among the stations drawn one by one: the map highlights it.
+        double cheapest = Double.NaN;
+        for (MapStation station : result.singles()) {
+            if (displayCurrency != null && comparison.eligible(station) && !(station.price() >= cheapest)) {
+                cheapest = station.price();
+            }
+        }
         DateTimeFormatter day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                 .withZone(ZoneId.of("Europe/Rome"));
         boolean withHours = zoom >= HOURS_ZOOM && result.singles().size() <= HOURS_LIMIT;
@@ -562,6 +569,7 @@ public final class StationMap {
                     item.put("price", price(station.price(), currency));
                     double shade = comparison.shade(station);
                     if (!Double.isNaN(shade)) item.put("shade", shade);
+                    if (!Double.isNaN(shade) && station.price() == cheapest) item.put("cheapest", true);
                     if (mimit) {
                         item.put("service", activity.getString(station.self() ? R.string.fuel_self : R.string.fuel_attended));
                     }
@@ -591,6 +599,7 @@ public final class StationMap {
             }
             return new Payload(safe(new JSONObject().put("stations", singles).put("clusters", clusters)
                     .put("history", activity.getString(R.string.history))
+                    .put("cheapestText", activity.getString(R.string.map_cheapest))
                     .put("checkPrice", activity.getString(R.string.live_check))
                     .put("checking", activity.getString(R.string.live_loading))
                     .put("hideClosed", chosen.hideClosed())

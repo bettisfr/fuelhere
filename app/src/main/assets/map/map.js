@@ -79,7 +79,7 @@ function element(tag, className, text) {
 // Groups are redrawn each time; station markers still in view are kept, so an open popup stays open
 // while the map moves. A tap on the map closes it.
 function showStations(data) {
-    priceTexts = {history: data.history, check: data.checkPrice, loading: data.checking};
+    priceTexts = {history: data.history, check: data.checkPrice, loading: data.checking, cheapest: data.cheapestText};
     hideClosed = data.hideClosed;
     favoriteTexts = {on: data.favoriteOn, off: data.favoriteOff};
     groups.clearLayers();
@@ -107,12 +107,14 @@ function showStations(data) {
             known.station = station;
             if (changed) {
                 known.marker.setIcon(pinIcon(station));
+                known.marker.setZIndexOffset(station.cheapest ? 1000 : 0);
                 if (known.marker.isPopupOpen()) known.marker.setPopupContent(popup(station));
             }
             next.set(station.id, known);
         } else {
             const pin = {station};
-            pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name})
+            pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name,
+                zIndexOffset: station.cheapest ? 1000 : 0})
                 .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -31]});
             next.set(station.id, pin);
         }
@@ -163,6 +165,11 @@ function pinIcon(station) {
     pin.classList.add(!priced ? 'empty' : station.shade != null ? 'shaded' : 'suspect');
     // The price and the tip below it share the price's color.
     if (station.shade != null) pin.style.setProperty('--price-shade', priceColor(station.shade));
+    // The lowest price in view stands out, with a tag above it.
+    if (station.cheapest) {
+        pin.classList.add('cheapest');
+        pin.append(element('div', 'min-tag', priceTexts.cheapest));
+    }
     pin.append(element('div', 'value', priced ? station.price : '–'), element('div', 'tip'));
     return L.divIcon({className: 'pin-anchor', html: pin, iconSize: [0, 0], iconAnchor: [0, 0]});
 }
