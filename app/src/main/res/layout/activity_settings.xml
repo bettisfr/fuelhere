@@ -55,6 +55,36 @@
                     app:rowTitle="@string/map_style"
                     app:showArrow="true" />
 
+                <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/group_nearby"
+                    app:showArrow="true" />
+
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingsText.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_lists" />
+
+            <LinearLayout style="@style/SettingsSection">
+
+                <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_nearest_radius"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/radius_nearest"
+                    app:showArrow="true" />
+
+                <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_cheapest_radius"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/radius_cheapest"
+                    app:showArrow="true" />
             </LinearLayout>
 
             <TextView

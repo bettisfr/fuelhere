@@ -74,6 +74,21 @@ public final class SettingsActivity extends Activity {
             it.fuelhere.app.map.StationMap.saveMapStyle(this, index);
             showOverview();
         });
+        // In the order of MapClusters.Grouping.
+        choice(screen, R.id.setting_group, new String[]{getString(R.string.group_off), getString(R.string.group_light),
+                getString(R.string.group_normal), getString(R.string.group_strong)},
+                () -> it.fuelhere.app.map.StationMap.grouping(this).ordinal(), index -> {
+            it.fuelhere.app.map.StationMap.saveGrouping(this, it.fuelhere.app.map.MapClusters.Grouping.values()[index]);
+            showOverview();
+        });
+        subpage(screen, R.id.setting_nearest_radius,
+                getString(R.string.distance_km, String.valueOf(it.fuelhere.app.data.ListRadius.nearest(this))),
+                panel -> addRadius(panel, R.string.radius_nearest, it.fuelhere.app.data.ListRadius.nearest(this),
+                        km -> it.fuelhere.app.data.ListRadius.saveNearest(this, km)));
+        subpage(screen, R.id.setting_cheapest_radius,
+                getString(R.string.distance_km, String.valueOf(it.fuelhere.app.data.ListRadius.cheapest(this))),
+                panel -> addRadius(panel, R.string.radius_cheapest, it.fuelhere.app.data.ListRadius.cheapest(this),
+                        km -> it.fuelhere.app.data.ListRadius.saveCheapest(this, km)));
         subpage(screen, R.id.setting_about, null, this::showAbout);
         subpage(screen, R.id.setting_credits, null, this::addCredits);
         setContentView(screen);
@@ -139,6 +154,29 @@ public final class SettingsActivity extends Activity {
             if (index >= 0 && index != selected.getAsInt()) save.accept(index);
         });
         panel.addView(options);
+    }
+
+    /** A radius in kilometers, shown above a slider that saves it as it moves. */
+    private void addRadius(LinearLayout panel, int title, int current, IntConsumer save) {
+        View page = getLayoutInflater().inflate(R.layout.settings_radius, panel, false);
+        panel.addView(page);
+        SettingRow row = page.findViewById(R.id.radius_row);
+        row.setTitle(title);
+        android.widget.SeekBar slider = page.findViewById(R.id.radius_slider);
+        slider.setId(View.generateViewId());
+        row.title().setLabelFor(slider.getId());
+        slider.setMin(it.fuelhere.app.data.ListRadius.MIN_KM);
+        slider.setMax(it.fuelhere.app.data.ListRadius.MAX_KM);
+        slider.setProgress(current);
+        row.setValue(getString(R.string.distance_km, String.valueOf(current)));
+        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar view, int km, boolean fromUser) {
+                row.setValue(getString(R.string.distance_km, String.valueOf(km)));
+                if (fromUser) save.accept(km);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar view) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar view) {}
+        });
     }
 
     private void showAbout(LinearLayout panel) {

@@ -164,4 +164,12 @@
     <string name="map_style_gray">Grigia</string>
     <string name="refresh_data">Scarica di nuovo i prezzi</string>
     <string name="map_cheapest">MIN</string>
+    <string name="settings_lists">Liste</string>
+    <string name="radius_nearest">Raggio Più vicini</string>
+    <string name="radius_cheapest">Raggio Più economici</string>
+    <string name="group_nearby">Raggruppa sulla mappa</string>
+    <string name="group_off">No</string>
+    <string name="group_light">Leggero</string>
+    <string name="group_normal">Normale</string>
+    <string name="group_strong">Forte</string>
 </resources>

@@ -64,8 +64,6 @@ public final class MainActivity extends Activity {
     private enum Tab { MAP, NEAREST, CHEAPEST, FAVORITES }
 
     /** The Nearest list looks this far, the Cheapest list this far, and each shows at most LIST_SIZE. */
-    private static final double NEAREST_KM = 25;
-    private static final double CHEAPEST_KM = 10;
     private static final int LIST_SIZE = 30;
 
     /** The fuels offered above the map, in menu order. */
@@ -209,9 +207,10 @@ public final class MainActivity extends Activity {
         if (requestCode != SETTINGS) return;
         if (appliedTheme != FuelTheme.preference(this) || appliedLanguage != FuelLanguage.preference(this)) recreate();
         else {
-            // The map style may have changed.
+            // The map style, the grouping or the list radii may have changed.
             stationMap.applyMapStyle();
             stationMap.reload();
+            refreshList();
         }
     }
 
@@ -723,7 +722,7 @@ public final class MainActivity extends Activity {
             String filters = getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode)));
             if (filter.active() > 0) filters = getString(R.string.filter_label_more, filters, filter.active());
             String detail = needsPlace ? getString(R.string.list_within, String.format(appLocale(), "%.0f",
-                    tab == Tab.NEAREST ? NEAREST_KM : CHEAPEST_KM), place) + "\n" + filters : filters;
+                    (double) listRadius(tab)), place) + "\n" + filters : filters;
             if (listAverage != null) detail += " · " + listAverage;
             addCard(heading, detail, null);
             if (listRows == null) {
@@ -743,6 +742,12 @@ public final class MainActivity extends Activity {
         int padding = Math.round(8 * getResources().getDisplayMetrics().density);
         line.setPadding(padding, padding, padding, padding * 2);
         content.addView(line);
+    }
+
+    /** The radius of the Nearest or Cheapest list, from the settings. */
+    private int listRadius(Tab list) {
+        return list == Tab.NEAREST ? it.fuelhere.app.data.ListRadius.nearest(this)
+                : it.fuelhere.app.data.ListRadius.cheapest(this);
     }
 
     private static int tabName(Tab tab) {
@@ -813,7 +818,7 @@ public final class MainActivity extends Activity {
             } else if (!located) {
                 rows = List.of();
             } else {
-                double km = which == Tab.NEAREST ? NEAREST_KM : CHEAPEST_KM;
+                double km = listRadius(which);
                 double dLat = km / 111.2;
                 double dLon = dLat / Math.cos(Math.toRadians(lat));
                 List<MapStation> stations = db.stationsIn(lat - dLat, lon - dLon, lat + dLat, lon + dLon, type, prices);

@@ -174,4 +174,12 @@
     <string name="map_style_gray">Gray</string>
     <string name="refresh_data">Download prices again</string>
     <string name="map_cheapest">MIN</string>
+    <string name="settings_lists">Lists</string>
+    <string name="radius_nearest">Nearest radius</string>
+    <string name="radius_cheapest">Cheapest radius</string>
+    <string name="group_nearby">Group on the map</string>
+    <string name="group_off">Off</string>
+    <string name="group_light">Light</string>
+    <string name="group_normal">Normal</string>
+    <string name="group_strong">Strong</string>
 </resources>
