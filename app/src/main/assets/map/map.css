@@ -37,11 +37,11 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .pin-anchor { width:0; height:0; }
 .pin { position:absolute; left:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column;
   align-items:center; filter:drop-shadow(0 1px 2px #0005); }
-.pin .value { min-width:40px; box-sizing:border-box; padding:1px 6px; border-radius:8px; text-align:center;
+.pin .value { min-width:50px; box-sizing:border-box; padding:2px 8px; border-radius:10px; text-align:center;
   color:#fff; background:var(--price-band, var(--none)); border:1px solid #fff6;
-  font:700 13px/18px system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.pin .tip { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent;
-  border-top:5px solid var(--price-band, var(--none)); margin-top:-1px; }
+  font:700 15px/22px system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pin .tip { width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent;
+  border-top:6px solid var(--price-band, var(--none)); margin-top:-1px; }
 .pin.highway .value { border:1.5px dashed #fff; }
 .pin.shaded { --price-band:var(--price-shade); }
 .pin.empty .value { opacity:.85; }

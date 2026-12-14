@@ -113,7 +113,7 @@ function showStations(data) {
         } else {
             const pin = {station};
             pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name})
-                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -24]});
+                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -31]});
             next.set(station.id, pin);
         }
     }
