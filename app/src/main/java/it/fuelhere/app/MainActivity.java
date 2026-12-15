@@ -84,6 +84,10 @@ public final class MainActivity extends Activity {
     private View mapPanel;
     private TextView mapStatus;
     private TextView filterLabel;
+    private TextView averageLabel;
+    private String nationalAverage;
+    private String visibleAverage;
+    private int nationalAverageRequest;
     private StationMap stationMap;
     private FuelType fuel;
     private FuelMode mode;
@@ -132,6 +136,7 @@ public final class MainActivity extends Activity {
         mode = enumValue(FuelMode.class, choices.getString("mode", null), FuelMode.LOWEST);
         filter = MapFilter.decode(choices.getString("filter", null));
         filterLabel.setOnClickListener(view -> chooseFilters());
+        findViewById(R.id.active_filters).setOnClickListener(view -> chooseFilters());
         findViewById(R.id.open_filters).setOnClickListener(view -> chooseFilters());
         // Downloads the stations and prices again, even when they were checked a moment ago.
         findViewById(R.id.refresh_data).setOnClickListener(view -> loadData(true));
@@ -150,10 +155,10 @@ public final class MainActivity extends Activity {
             foreignPricesLoading = loading;
             updateMapProgress();
         });
-        TextView averageLabel = findViewById(R.id.average_label);
-        stationMap.onAverageChanged(text -> {
-            averageLabel.setText(text);
-            averageLabel.setVisibility(text != null ? View.VISIBLE : View.GONE);
+        averageLabel = findViewById(R.id.average_label);
+        stationMap.onVisibleAverageChanged(text -> {
+            visibleAverage = text;
+            renderMapAverages();
         });
 
         if (state != null) {
@@ -436,6 +441,7 @@ public final class MainActivity extends Activity {
                 if (isDestroyed()) return;
                 if (haveData) {
                     data = stored;
+                    refreshNationalAverage();
                     stationMap.reload();
                     refreshList();
                 }
@@ -469,6 +475,7 @@ public final class MainActivity extends Activity {
                 boolean changed = result != null && !result.equals(stored);
                 data = result;
                 if (changed) {
+                    refreshNationalAverage();
                     stationMap.reload();
                     refreshList();
                 }
@@ -614,10 +621,43 @@ public final class MainActivity extends Activity {
         return name != null ? name : getString(R.string.brands_unbranded);
     }
 
+    private void refreshNationalAverage() {
+        int request = ++nationalAverageRequest;
+        FuelType type = fuel;
+        FuelMode service = mode;
+        Background.IO.execute(() -> {
+            List<MapStation> stations = StationDatabase.get(this).nationalStations(type, service);
+            double average = new PriceComparison(stations, java.util.Map.of(),
+                    System.currentTimeMillis() / 1000).average("EUR");
+            runOnUiThread(() -> {
+                if (isDestroyed() || request != nationalAverageRequest) return;
+                nationalAverage = Double.isFinite(average)
+                        ? getString(R.string.map_national_average, String.format(appLocale(), "%.3f", average),
+                                LivePriceText.unit(type))
+                        : null;
+                renderMapAverages();
+            });
+        });
+    }
+
+    private void renderMapAverages() {
+        String text = nationalAverage == null ? visibleAverage : visibleAverage == null ? nationalAverage
+                : getString(R.string.map_average_pair, nationalAverage, visibleAverage);
+        averageLabel.setText(text);
+        averageLabel.setVisibility(text == null ? View.GONE : View.VISIBLE);
+    }
+
     private void applyFilters() {
         getPreferences(MODE_PRIVATE).edit().putString("fuel", fuel.name()).putString("mode", mode.name())
                 .putString("filter", filter.encode()).apply();
         stationMap.setFilters(fuel, mode, filter);
+        listRows = null;
+        listAverage = null;
+        refreshList();
+        nationalAverage = null;
+        visibleAverage = null;
+        renderMapAverages();
+        refreshNationalAverage();
         render();
     }
 
@@ -686,7 +726,8 @@ public final class MainActivity extends Activity {
         mapPanel.setVisibility(onMap ? View.VISIBLE : View.GONE);
         scroll.setVisibility(onMap ? View.GONE : View.VISIBLE);
         if (!onMap) renderList();
-        // Only the fuel, with a pump in its color: the other filters live in the Filters sheet.
+        findViewById(R.id.active_filters).setVisibility(
+                filter.active() > 0 || mode != FuelMode.LOWEST ? View.VISIBLE : View.GONE);
         filterLabel.setText(fuelName(fuel));
         filterLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_pump, 0, 0, 0);
         filterLabel.setCompoundDrawablePadding(Math.round(6 * getResources().getDisplayMetrics().density));
@@ -728,7 +769,8 @@ public final class MainActivity extends Activity {
             if (listRows == null) {
                 addMuted(getString(R.string.list_loading));
             } else if (listRows.isEmpty()) {
-                addMuted(getString(tab == Tab.FAVORITES ? R.string.favorites_empty : R.string.list_empty));
+                addMuted(getString(tab == Tab.FAVORITES && Favorites.all(this).isEmpty()
+                        ? R.string.favorites_empty : R.string.list_empty));
             } else {
                 for (StationLists.Ranked row : listRows) content.addView(stationRow(row));
             }
@@ -808,7 +850,13 @@ public final class MainActivity extends Activity {
             List<StationLists.Ranked> rows;
             String average = null;
             if (which == Tab.FAVORITES) {
-                List<MapStation> stations = db.stationsWithIds(starred, type, prices);
+                List<MapStation> stations = matchingListStations(db.stationsWithIds(starred, type, prices), db, chosen);
+                if (chosen.belowAverage()) {
+                    PriceComparison comparison = new PriceComparison(stations, java.util.Map.of(),
+                            System.currentTimeMillis() / 1000);
+                    stations = stations.stream().filter(comparison::belowAverage)
+                            .collect(java.util.stream.Collectors.toList());
+                }
                 if (located) {
                     rows = StationLists.byDistance(stations, lat, lon);
                 } else {
@@ -822,9 +870,8 @@ public final class MainActivity extends Activity {
                 double dLat = km / 111.2;
                 double dLon = dLat / Math.cos(Math.toRadians(lat));
                 List<MapStation> stations = db.stationsIn(lat - dLat, lon - dLon, lat + dLat, lon + dLon, type, prices);
-                java.util.Set<String> listed = new java.util.HashSet<>(db.mainBrands(StationMap.LISTED_BRAND_MINIMUM));
                 long now = System.currentTimeMillis() / 1000;
-                stations = chosen.keep(stations, listed, now);
+                stations = matchingListStations(stations, db, chosen);
                 PriceComparison comparison = new PriceComparison(stations, java.util.Map.of(), now);
                 double mean = comparison.average("EUR");
                 if (!Double.isNaN(mean)) average = getString(R.string.map_average, String.format(appLocale(), "%.3f", mean));
@@ -849,6 +896,12 @@ public final class MainActivity extends Activity {
                 render();
             });
         });
+    }
+
+    private List<MapStation> matchingListStations(List<MapStation> stations, StationDatabase db, MapFilter chosen) {
+        java.util.Set<String> listed = new java.util.HashSet<>(db.mainBrands(StationMap.LISTED_BRAND_MINIMUM));
+        return chosen.keep(stations, listed, System.currentTimeMillis() / 1000).stream()
+                .filter(MapStation::priced).collect(java.util.stream.Collectors.toList());
     }
 
     /** A station's details: price, address, declared hours and services, directions, map and star. */

@@ -141,7 +141,6 @@
     <string name="history_downloading">Scaricamento in corso…</string>
     <string name="history_processing">Lettura del file salvato…</string>
     <string name="map_foreign_service_unknown">La fonte non distingue i prezzi self dai prezzi serviti.</string>
-    <string name="map_average_currency">Media %1$s %2$s</string>
     <string name="map_romania_sample">PretCarburant.ro (campione pubblico)</string>
     <string name="france_credit">Francia · Prix des carburants, Licence Ouverte 2.0</string>
     <string name="denmark_credit">Danimarca · OK Danmark</string>
@@ -172,4 +171,11 @@
     <string name="group_light">Leggero</string>
     <string name="group_normal">Normale</string>
     <string name="group_strong">Forte</string>
+    <string name="light_map_in_dark_theme">Mappe chiare nel tema scuro</string>
+    <string name="map_dark_tiles">Mappa scura</string>
+    <string name="map_light_tiles">Mappa chiara</string>
+    <string name="map_active_filters">Filtri attivi</string>
+    <string name="map_national_average">Media Italia: %1$s %2$s</string>
+    <string name="map_visible_average">Media in vista: %1$s %2$s</string>
+    <string name="map_average_pair">%1$s · %2$s</string>
 </resources>

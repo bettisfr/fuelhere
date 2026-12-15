@@ -239,6 +239,11 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 Double.toString(south), Double.toString(north), Double.toString(west), Double.toString(east));
     }
 
+    /** Stations in the national MIMIT dataset, priced like the local map. */
+    public List<MapStation> nationalStations(FuelType type, FuelMode mode) {
+        return stations("1", type, mode);
+    }
+
     /** The stations with these ids, priced like {@link #stationsIn}. */
     public List<MapStation> stationsWithIds(java.util.Collection<Long> ids, FuelType type, FuelMode mode) {
         if (ids.isEmpty()) return new ArrayList<>();

@@ -24,7 +24,7 @@ function showLivePrice(id, token, text) {
 function initialize(options) {
     document.documentElement.classList.toggle('dark', options.dark);
     document.documentElement.lang = options.language;
-    setMapStyle(options.mapStyle);
+    setMapStyle(options.mapStyle, options.darkBasemap);
     map = L.map('map', {zoomControl: false, minZoom: 5, maxZoom: 19, zoomSnap: 0.5})
         .setView(options.center, options.zoom);
     // Bottom right, stacked above the app's location button (main_dashboard.xml), where the thumb reaches.
@@ -42,7 +42,8 @@ function initialize(options) {
     report();
 }
 
-function setMapStyle(style) {
+function setMapStyle(style, darkBasemap) {
+    document.documentElement.classList.toggle('dark-basemap', darkBasemap);
     for (const name of ['standard', 'soft', 'gray']) document.documentElement.classList.toggle('map-' + name, name === style);
 }
 
@@ -110,15 +111,15 @@ function showStations(data) {
             known.station = station;
             if (changed) {
                 known.marker.setIcon(pinIcon(station));
-                known.marker.setZIndexOffset(station.cheapest ? 1000 : 0);
+                known.marker.setZIndexOffset(pinZIndex(station));
                 if (known.marker.isPopupOpen()) known.marker.setPopupContent(popup(station));
             }
             next.set(station.id, known);
         } else {
             const pin = {station};
             pin.marker = L.marker([station.lat, station.lng], {icon: pinIcon(station), title: station.name,
-                zIndexOffset: station.cheapest ? 1000 : 0})
-                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, -31]});
+                zIndexOffset: pinZIndex(station)})
+                .addTo(stations).bindPopup(() => popup(pin.station), {maxWidth: 260, offset: [0, 0]});
             next.set(station.id, pin);
         }
     }
@@ -173,10 +174,17 @@ function priceColor(shade) {
 
 // Only the price, with a tip at the station: the marker is anchored at the tip. Brand and opening hours are in
 // the popup.
+function pinZIndex(station) {
+    return station.price == null ? -10000 : station.cheapest ? 10000 : 0;
+}
+
 function pinIcon(station) {
-    const priced = station.price != null;
+    if (station.price == null) {
+        return L.divIcon({className: 'station-dot', iconSize: [20, 20], iconAnchor: [10, 10],
+            popupAnchor: [0, -6]});
+    }
     const pin = element('div', 'pin' + (station.highway ? ' highway' : ''));
-    pin.classList.add(!priced ? 'empty' : station.shade != null ? 'shaded' : 'suspect');
+    pin.classList.add(station.shade != null ? 'shaded' : 'suspect');
     // The price and the tip below it share the price's color.
     if (station.shade != null) pin.style.setProperty('--price-shade', priceColor(station.shade));
     // The lowest price in view stands out, with a tag above it.
@@ -184,8 +192,8 @@ function pinIcon(station) {
         pin.classList.add('cheapest');
         pin.append(element('div', 'min-tag', priceTexts.cheapest));
     }
-    pin.append(element('div', 'value', priced ? station.price : '–'), element('div', 'tip'));
-    return L.divIcon({className: 'pin-anchor', html: pin, iconSize: [0, 0], iconAnchor: [0, 0]});
+    pin.append(element('div', 'value', station.price), element('div', 'tip'));
+    return L.divIcon({className: 'pin-anchor', html: pin, iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -31]});
 }
 
 // A station's opening hours arrived from the portal: light its marker and refresh an open popup.
@@ -226,7 +234,12 @@ function popup(station) {
     if (station.price != null) {
         price.append(element('span', 'popup-value', station.price + ' ' + station.unit));
         if (station.service) price.append(element('span', 'tag', station.service));
-        box.append(price, element('div', 'popup-small', station.reported));
+        box.append(price);
+        if (station.reported) {
+            const reported = element('div', 'popup-small', station.reported);
+            if (station.age) reported.append(' · ', element('span', 'price-age ' + (station.ageTone || ''), station.age));
+            box.append(reported);
+        }
     } else {
         box.append(element('div', 'popup-small', station.noPrice));
     }

@@ -8,7 +8,7 @@
   --map:#dfe7e5;
   /* The cheapest, average and priciest prices in view; the map blends between them. */
   --price-cheap:#1b7a3e; --price-average:#c46200; --price-dear:#b3261e;
-  --none:#7c8a88;
+  --none:#7c8a88; --age-warning:#8a5900; --age-old:#b3261e;
 }
 :root.dark {
   color-scheme:dark;
@@ -17,18 +17,18 @@
   --accent:#8fd6cb;
   --card:#1a2c2a;
   --subtle:#243b38; --line:#2f4744; --on-accent:#0f2a26;
-  --map:#17302d;
   --price-cheap:#2e9b56; --price-average:#cf7a2a; --price-dear:#cf4239;
-  --none:#5f6f6d;
+  --none:#5f6f6d; --age-warning:#ffd166; --age-old:#ff9289;
 }
+:root.dark-basemap { --map:#17302d; }
 html, body { height:100%; margin:0; background:var(--map); font-family:system-ui,sans-serif; }
 #map { height:100%; background:var(--map); }
 /* The base map styles of the settings: OpenStreetMap's colors, softened so the prices stand out, or gray. */
 .map-soft .basemap { filter:saturate(.35) brightness(1.04) contrast(.9); }
 .map-gray .basemap { filter:grayscale(1) brightness(1.03) contrast(.9); }
-.dark .basemap { filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(.85); }
-.dark.map-soft .basemap { filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.85); }
-.dark.map-gray .basemap { filter:grayscale(1) invert(1) brightness(.85); }
+.dark-basemap .basemap { filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(.85); }
+.dark-basemap.map-soft .basemap { filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.85); }
+.dark-basemap.map-gray .basemap { filter:grayscale(1) invert(1) brightness(.85); }
 #map .leaflet-control-attribution { font-size:10px; }
 .dark #map .leaflet-control-attribution { background:var(--card); color:var(--ink); }
 .leaflet-control-attribution a { color:var(--accent); }
@@ -50,7 +50,9 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 .pin.cheapest .tip { border-left-width:7px; border-right-width:7px; border-top-width:7px; margin-top:1px; }
 .pin .min-tag { margin-bottom:2px; padding:0 6px; border-radius:6px; background:var(--card); color:var(--price-band);
   border:1.5px solid var(--price-band); font:800 10px/14px system-ui,sans-serif; letter-spacing:.5px; }
-.pin.empty .value { opacity:.85; }
+.station-dot { display:grid; place-items:center; }
+.station-dot::before { content:''; width:6px; height:6px; border-radius:50%;
+  background:var(--none); border:1px solid var(--card); }
 
 .cluster { display:flex; flex-direction:column; align-items:center; justify-content:center; box-sizing:border-box;
   border-radius:50%; background:var(--card); color:var(--ink); border:3px solid var(--none);
@@ -95,3 +97,6 @@ html, body { height:100%; margin:0; background:var(--map); font-family:system-ui
 /* The zoom buttons, in the app's colors, centered over the 48dp location button 12dp from the edge. */
 #map .leaflet-control-zoom { border:none; border-radius:12px; overflow:hidden; box-shadow:0 1px 4px #0004; margin-right:16px; margin-bottom:84px; }
 #map .leaflet-control-zoom a { width:40px; height:40px; line-height:40px; font-size:22px; background:var(--card); color:var(--accent); border-color:var(--line); }
+
+.price-age.warning { color:var(--age-warning); }
+.price-age.old { color:var(--age-old); }

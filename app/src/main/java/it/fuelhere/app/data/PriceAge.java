@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 public final class PriceAge {
     /** Prices reported up to this many days ago count as fresh. */
     public static final long FRESH_DAYS = 3;
+    public static final long WARNING_DAYS = 5;
     private static final ZoneId ITALY = ZoneId.of("Europe/Rome");
 
     private PriceAge() {}

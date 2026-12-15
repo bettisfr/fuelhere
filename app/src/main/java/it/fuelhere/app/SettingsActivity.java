@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
+import it.fuelhere.app.map.StationMap;
 import it.fuelhere.app.providers.FranceProvider;
 import it.fuelhere.app.providers.DenmarkProvider;
 import it.fuelhere.app.providers.RomaniaProvider;
@@ -70,8 +71,14 @@ public final class SettingsActivity extends Activity {
         // In the order of StationMap.MAP_STYLES.
         choice(screen, R.id.setting_map_style, new String[]{getString(R.string.map_style_standard),
                 getString(R.string.map_style_soft), getString(R.string.map_style_gray)},
-                () -> it.fuelhere.app.map.StationMap.mapStyle(this), index -> {
-            it.fuelhere.app.map.StationMap.saveMapStyle(this, index);
+                () -> StationMap.mapStyle(this), index -> {
+            StationMap.saveMapStyle(this, index);
+            showOverview();
+        });
+        choice(screen, R.id.setting_light_map_in_dark_theme,
+                new String[]{getString(R.string.map_dark_tiles), getString(R.string.map_light_tiles)},
+                () -> StationMap.lightMapInDarkTheme(this) ? 1 : 0, index -> {
+            StationMap.saveLightMapInDarkTheme(this, index == 1);
             showOverview();
         });
         // In the order of MapClusters.Grouping.

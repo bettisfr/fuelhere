@@ -40,6 +40,7 @@ import it.fuelhere.app.providers.SloveniaProvider;
 import it.fuelhere.app.providers.PumperlyProvider;
 import it.fuelhere.app.providers.StationProvider;
 import it.fuelhere.app.FuelTheme;
+import it.fuelhere.app.data.PriceAge;
 import it.fuelhere.app.R;
 import it.fuelhere.app.ui.LivePriceText;
 import it.fuelhere.app.data.FuelMode;
@@ -113,7 +114,6 @@ public final class StationMap {
     private double[] focus;
     /** Told when the user stars or unstars a station on the map. */
     private Runnable favoritesChanged;
-    private java.util.function.Consumer<String> averageChanged;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) // Only the app's own page is loaded.
     public StationMap(Activity activity, WebView web, FuelType fuel, FuelMode mode, MapFilter filter) {
@@ -182,6 +182,7 @@ public final class StationMap {
         try {
             JSONObject options = new JSONObject();
             options.put("dark", FuelTheme.isDark(activity));
+        options.put("darkBasemap", darkBasemap());
             options.put("mapStyle", MAP_STYLES[mapStyle(activity)]);
             options.put("language", activity.getString(R.string.app_language_tag));
             double[] center = focus != null ? focus : location != null ? location : ITALY;
@@ -218,15 +219,15 @@ public final class StationMap {
         else focus = new double[]{latitude, longitude};
     }
 
-    /** Told the average price in view, or null when there is none, each time the map is drawn. */
     private java.util.function.Consumer<Boolean> loadingChanged;
+    private java.util.function.Consumer<String> visibleAverageChanged;
+
+    public void onVisibleAverageChanged(java.util.function.Consumer<String> listener) {
+        visibleAverageChanged = listener;
+    }
 
     public void onLoadingChanged(java.util.function.Consumer<Boolean> callback) {
         loadingChanged = callback;
-    }
-
-    public void onAverageChanged(java.util.function.Consumer<String> listener) {
-        averageChanged = listener;
     }
 
     public void onFavoritesChanged(Runnable listener) {
@@ -255,9 +256,24 @@ public final class StationMap {
                 .putInt("mapStyle", style).apply();
     }
 
-    /** Applies the saved map style to a map already shown. */
+    public static boolean lightMapInDarkTheme(android.content.Context context) {
+        return context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+                .getBoolean("lightMapInDarkTheme", false);
+    }
+
+    public static void saveLightMapInDarkTheme(android.content.Context context, boolean enabled) {
+        context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE).edit()
+                .putBoolean("lightMapInDarkTheme", enabled).apply();
+    }
+
+    private boolean darkBasemap() {
+        return FuelTheme.isDark(activity) && !lightMapInDarkTheme(activity);
+    }
+
+    /** Applies the saved map appearance to a map already shown. */
     public void applyMapStyle() {
-        if (ready) web.evaluateJavascript("setMapStyle('" + MAP_STYLES[mapStyle(activity)] + "')", null);
+        if (ready) web.evaluateJavascript("setMapStyle('" + MAP_STYLES[mapStyle(activity)]
+                + "'," + darkBasemap() + ")", null);
     }
 
     /** How eagerly stations whose price pins would cover each other are grouped; off by default. */
@@ -351,6 +367,7 @@ public final class StationMap {
         Set<String> listed = listedBrands;
         if (listed == null) listedBrands = listed = new java.util.HashSet<>(db.mainBrands(LISTED_BRAND_MINIMUM));
         // A margin around the view keeps stations at the edges from popping in while panning.
+        var visibleBounds = new StationProvider.Bounds(area[0], area[1], area[2], area[3]);
         double latMargin = (area[2] - area[0]) * 0.15;
         double lonMargin = (area[3] - area[1]) * 0.15;
         var bounds = new StationProvider.Bounds(area[0] - latMargin, area[1] - lonMargin,
@@ -366,7 +383,7 @@ public final class StationMap {
             if (provider.needsRefresh(type, prices)) refresh.add(provider);
         }
         showLoading(request, !refresh.isEmpty());
-        Payload data = publish(request, local, foreign, listed, area[4], chosen, type, prices);
+        Payload data = publish(request, local, foreign, listed, visibleBounds, area[4], chosen, type, prices);
         fetchHours(data.missingHours(), request);
         if (refresh.isEmpty()) return;
         Set<String> brands = listed;
@@ -380,7 +397,7 @@ public final class StationMap {
                         List<MapStation> updated = provider.stations(bounds, type, prices);
                         synchronized (foreign) {
                             if (request == generation.get() && !updated.equals(foreign.put(provider, updated))) {
-                                publish(request, local, foreign, brands, area[4], chosen, type, prices);
+                                publish(request, local, foreign, brands, visibleBounds, area[4], chosen, type, prices);
                             }
                         }
                     } catch (Exception error) {
@@ -401,7 +418,8 @@ public final class StationMap {
     }
 
     private Payload publish(int request, List<MapStation> local, Map<StationProvider, List<MapStation>> foreign,
-                            Set<String> listed, double zoom, MapFilter chosen, FuelType type, FuelMode prices) {
+                            Set<String> listed, StationProvider.Bounds visibleBounds, double zoom,
+                            MapFilter chosen, FuelType type, FuelMode prices) {
         List<MapStation> stations = new ArrayList<>(local);
         Map<Long, StationProvider.Source> sources = new java.util.HashMap<>();
         for (var entry : foreign.entrySet()) {
@@ -413,11 +431,12 @@ public final class StationMap {
             StationProvider.Source source = sources.get(station.id());
             return source == null || source.roadTypeKnown();
         });
+        String visibleAverage = visibleAverage(stations, sources, visibleBounds, type);
         Payload data = json(stations, sources, zoom, chosen, type, prices);
         activity.runOnUiThread(() -> {
             if (request != generation.get() || activity.isDestroyed()) return;
             web.evaluateJavascript("showStations(" + data.json() + ")", null);
-            if (averageChanged != null) averageChanged.accept(data.average());
+            if (visibleAverageChanged != null) visibleAverageChanged.accept(visibleAverage);
         });
         return data;
     }
@@ -430,7 +449,7 @@ public final class StationMap {
     }
 
     /** What the page draws, and the stations in it whose opening hours should be fetched. */
-    private record Payload(String json, List<Long> missingHours, String average) {}
+    private record Payload(String json, List<Long> missingHours) {}
 
     /** Fetches the records of {@code ids} from the portal a few at a time, updating each marker as it arrives. */
     private void fetchHours(List<Long> ids, int request) {
@@ -491,6 +510,24 @@ public final class StationMap {
         return json.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
     }
 
+    private String visibleAverage(List<MapStation> stations, Map<Long, StationProvider.Source> sources,
+                                  StationProvider.Bounds bounds, FuelType type) {
+        List<MapStation> visible = stations.stream()
+                .filter(station -> bounds.contains(station.latitude(), station.longitude()))
+                .collect(java.util.stream.Collectors.toList());
+        PriceComparison comparison = new PriceComparison(visible, sources, System.currentTimeMillis() / 1000);
+        String currency = null;
+        for (MapStation station : visible) {
+            if (!comparison.eligible(station)) continue;
+            String candidate = comparison.currency(station);
+            if (currency != null && !currency.equals(candidate)) return null;
+            currency = candidate;
+        }
+        if (currency == null) return null;
+        String unit = "EUR".equals(currency) ? LivePriceText.unit(type) : currencyLabel(currency);
+        return activity.getString(R.string.map_visible_average, price(comparison.average(currency), currency), unit);
+    }
+
     private Payload json(List<MapStation> stations, Map<Long, StationProvider.Source> sources,
                          double zoom, MapFilter chosen, FuelType type, FuelMode service) {
         long now = System.currentTimeMillis() / 1000;
@@ -500,7 +537,6 @@ public final class StationMap {
             if (comparison.eligible(station)) currencies.add(comparison.currency(station));
         }
         String displayCurrency = currencies.size() == 1 ? currencies.iterator().next() : null;
-        double average = displayCurrency == null ? Double.NaN : comparison.average(displayCurrency);
         if (chosen.belowAverage()) stations = stations.stream().filter(comparison::belowAverage).collect(java.util.stream.Collectors.toList());
         MapClusters.Result result = MapClusters.buildWithStationFilter(stations, zoom,
                 station -> displayCurrency != null && comparison.eligible(station), grouping(activity));
@@ -569,7 +605,7 @@ public final class StationMap {
                 item.put("dailyReported", station.reportedAt());
                 item.put("selection", type.name() + "/" + service.name());
                 String currency = currency(source);
-                item.put("unit", "EUR".equals(currency) ? LivePriceText.unit(type) : currencyLabel(currency, true));
+                item.put("unit", "EUR".equals(currency) ? LivePriceText.unit(type) : currencyLabel(currency));
                 item.put("favorite", favorites.contains(station.id()));
                 if (station.priced()) {
                     item.put("price", price(station.price(), currency));
@@ -581,6 +617,11 @@ public final class StationMap {
                         item.put("service", activity.getString(station.self() ? R.string.fuel_self : R.string.fuel_attended));
                     }
                     if (station.reportedAt() > 0) {
+                        long age = PriceAge.days(station.reportedAt(), now);
+                        item.put("age", LivePriceText.age(activity, age));
+                        if (age > PriceAge.FRESH_DAYS) {
+                            item.put("ageTone", age <= PriceAge.WARNING_DAYS ? "warning" : "old");
+                        }
                         item.put("reported", activity.getString(source != null && source.observationDate()
                                 ? R.string.map_observed : R.string.map_reported,
                                 ("GBP".equals(currency) ? day.withZone(ZoneId.of("Europe/London")) : day)
@@ -612,8 +653,7 @@ public final class StationMap {
                     .put("hideClosed", chosen.hideClosed())
                     .put("favoriteOn", activity.getString(R.string.favorite_remove))
                     .put("favoriteOff", activity.getString(R.string.favorite_add)).toString()),
-                    missing, Double.isNaN(average) ? null : activity.getString(R.string.map_average_currency,
-                            price(average, displayCurrency), currencyLabel(displayCurrency, false)));
+                    missing);
         } catch (JSONException error) {
             throw new IllegalStateException(error);
         }
@@ -623,11 +663,11 @@ public final class StationMap {
         return source == null ? "EUR" : source.currency();
     }
 
-    private static String currencyLabel(String currency, boolean perLitre) {
+    private static String currencyLabel(String currency) {
         return switch (currency) {
             case "EUR" -> "€";
             case "GBP" -> "p/l";
-            default -> perLitre ? currency + "/l" : currency;
+            default -> currency + "/l";
         };
     }
 

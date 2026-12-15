@@ -18,6 +18,12 @@ import it.fuelhere.app.providers.MimitLive;
 public final class LivePriceText {
     private LivePriceText() {}
 
+    public static String age(Context context, long days) {
+        if (days == 0) return context.getString(R.string.price_age_today);
+        if (days == 1) return context.getString(R.string.price_age_yesterday);
+        return context.getString(R.string.price_age_days, days);
+    }
+
     public static String unit(FuelType type) {
         return type == FuelType.CNG || type == FuelType.LNG ? "€/kg" : "€/l";
     }

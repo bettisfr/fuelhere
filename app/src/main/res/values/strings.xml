@@ -151,7 +151,6 @@
     <string name="history_downloading">Downloading file…</string>
     <string name="history_processing">Reading saved file…</string>
     <string name="map_foreign_service_unknown">This source does not distinguish self-service from attended prices.</string>
-    <string name="map_average_currency">Average %1$s %2$s</string>
     <string name="map_romania_sample">PretCarburant.ro (public sample)</string>
     <string name="france_credit">France · Prix des carburants, Open Licence 2.0</string>
     <string name="denmark_credit">Denmark · OK Danmark</string>
@@ -182,4 +181,11 @@
     <string name="group_light">Light</string>
     <string name="group_normal">Normal</string>
     <string name="group_strong">Strong</string>
+    <string name="light_map_in_dark_theme">Light maps in dark theme</string>
+    <string name="map_dark_tiles">Dark map</string>
+    <string name="map_light_tiles">Light map</string>
+    <string name="map_active_filters">Filters active</string>
+    <string name="map_national_average">Italy avg.: %1$s %2$s</string>
+    <string name="map_visible_average">In view avg.: %1$s %2$s</string>
+    <string name="map_average_pair">%1$s · %2$s</string>
 </resources>

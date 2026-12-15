@@ -56,6 +56,13 @@
                     app:showArrow="true" />
 
                 <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_light_map_in_dark_theme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/light_map_in_dark_theme"
+                    app:showArrow="true" />
+
+                <it.fuelhere.app.ui.SettingRow
                     android:id="@+id/setting_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

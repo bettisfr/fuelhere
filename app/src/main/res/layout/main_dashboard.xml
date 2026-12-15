@@ -106,45 +106,36 @@
                     android:indeterminateTint="@color/fuel_accent"
                     android:visibility="gone" />
 
-                <!-- The filter and the average share one row: a long filter shortens, the average stays whole. -->
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="top"
-                    android:baselineAligned="false"
+                    android:layout_gravity="top|end"
                     android:clipToPadding="false"
-                    android:gravity="top"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
-
-                    <FrameLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:clipToPadding="false">
-
-                        <TextView
-                            android:id="@+id/filter_label"
-                            android:maxLines="1"
-                            android:ellipsize="end"
-                            style="@style/FuelText.Chip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:background="@drawable/fuel_map_chip"
-                        android:elevation="4dp" />
-                    </FrameLayout>
+                    android:gravity="end"
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
                     <TextView
-                        android:id="@+id/average_label"
-                        android:maxLines="1"
+                        android:id="@+id/active_filters"
                         style="@style/FuelText.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/fuel_map_chip"
+                        android:backgroundTint="@color/fuel_header"
+                        android:elevation="4dp"
+                        android:minHeight="48dp"
+                        android:text="@string/map_active_filters"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/filter_label"
+                        style="@style/FuelText.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:background="@drawable/fuel_map_chip"
                         android:elevation="4dp"
-                        android:visibility="gone" />
+                        android:minHeight="48dp" />
                 </LinearLayout>
 
                 <ImageButton
@@ -171,6 +162,22 @@
                     android:layout_marginBottom="24dp"
                     android:visibility="gone" />
             </FrameLayout>
+
+            <TextView
+                android:id="@+id/average_label"
+                style="@style/FuelText.Chip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/fuel_header"
+                android:gravity="center"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:singleLine="true"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="@dimen/fuel_text_callout"
+                android:autoSizeStepGranularity="1sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <include layout="@layout/location_search" />
