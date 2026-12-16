@@ -188,4 +188,11 @@
     <string name="map_national_average">Italy avg.: %1$s %2$s</string>
     <string name="map_visible_average">In view avg.: %1$s %2$s</string>
     <string name="map_average_pair">%1$s · %2$s</string>
+    <string name="favorites_order">Favorites order</string>
+    <string name="favorites_order_distance">Nearest first</string>
+    <string name="favorites_order_price">Lowest price first</string>
+    <string name="favorites_order_custom">Custom</string>
+    <string name="favorites_reorder">Reorder favorites</string>
+    <string name="favorites_move_up">Move up</string>
+    <string name="favorites_move_down">Move down</string>
 </resources>

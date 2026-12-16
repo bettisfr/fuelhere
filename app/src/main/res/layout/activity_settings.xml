@@ -80,6 +80,13 @@
             <LinearLayout style="@style/SettingsSection">
 
                 <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_favorites_order"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/favorites_order"
+                    app:showArrow="true" />
+
+                <it.fuelhere.app.ui.SettingRow
                     android:id="@+id/setting_nearest_radius"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

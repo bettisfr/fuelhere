@@ -40,13 +40,15 @@ public final class HistorySheet {
     private volatile int estimate;
     private volatile boolean closed;
     private FuelMode mode;
+    private final Runnable pricesChanged;
 
-    public static void show(Activity host, long id, String address, FuelType type, FuelMode mode, String fuel) {
-        new HistorySheet(host, id, address, type, mode, fuel);
+    public static void show(Activity host, long id, String address, FuelType type, FuelMode mode, String fuel, Runnable pricesChanged) {
+        new HistorySheet(host, id, address, type, mode, fuel, pricesChanged);
     }
 
-    private HistorySheet(Activity host, long id, String address, FuelType type, FuelMode mode, String fuel) {
+    private HistorySheet(Activity host, long id, String address, FuelType type, FuelMode mode, String fuel, Runnable pricesChanged) {
         this.host = host;
+        this.pricesChanged = pricesChanged;
         this.id = id;
         this.type = type;
         this.mode = mode;
@@ -201,6 +203,7 @@ public final class HistorySheet {
                 if (offer != null) current.add(offer);
             }
             db.importHistory(id, Collections.singletonMap(today.toEpochDay(), current));
+            if (!current.isEmpty()) host.runOnUiThread(pricesChanged);
             redraw(request);
         } catch (Exception error) {
             failed++;

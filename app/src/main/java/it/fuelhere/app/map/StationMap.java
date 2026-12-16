@@ -289,6 +289,12 @@ public final class StationMap {
                 .putString("grouping", grouping.name()).apply();
     }
 
+    public void onPricesUpdated() {
+        if (activity.isDestroyed()) return;
+        reload();
+        if (favoritesChanged != null) favoritesChanged.run();
+    }
+
     public void reload() {
         listedBrands = null;
         double[] area = viewport;
@@ -324,7 +330,7 @@ public final class StationMap {
             if (id <= 0) return;
             activity.runOnUiThread(() -> {
                 if (!activity.isDestroyed()) it.fuelhere.app.ui.HistorySheet.show(activity, id, address, fuel, mode,
-                        activity.getString(it.fuelhere.app.MainActivity.fuelName(fuel)));
+                        activity.getString(it.fuelhere.app.MainActivity.fuelName(fuel)), StationMap.this::onPricesUpdated);
             });
         }
 
@@ -337,7 +343,10 @@ public final class StationMap {
                 String result = LivePriceText.lookup(activity, db, id, type, service, dailyReported, locale);
                 String script = "showLivePrice(" + id + "," + token + "," + safe(JSONObject.quote(result)) + ")";
                 activity.runOnUiThread(() -> {
-                    if (!activity.isDestroyed() && !hoursPool.isShutdown()) web.evaluateJavascript(script, null);
+                    if (!activity.isDestroyed() && !hoursPool.isShutdown()) {
+                        web.evaluateJavascript(script, null);
+                        onPricesUpdated();
+                    }
                 });
             });
         }

@@ -283,16 +283,23 @@ public final class StationDatabase extends SQLiteOpenHelper {
         System.arraycopy(whereArgs, 0, args, 1, whereArgs.length);
         List<MapStation> stations = new ArrayList<>();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT s.id, s.latitude, s.longitude, s.brand, s.name,"
-                + " s.address, s.municipality, s.highway, MIN(p.price), p.self, p.reported_at FROM station s"
+                + " s.address, s.municipality, s.highway, MIN(p.price), p.self, p.reported_at, h.body FROM station s"
                 + " LEFT JOIN price p ON p.station_id = s.id AND p.type = ?" + self
+                + " LEFT JOIN hours h ON h.station_id = s.id"
                 + " WHERE " + where + " GROUP BY s.id", args)) {
+            long now = System.currentTimeMillis() / 1000;
             while (rows.moveToNext()) {
                 boolean priced = !rows.isNull(8);
+                long reported = priced ? rows.getLong(10) : 0;
+                FuelPrice live = rows.isNull(11) ? null : it.fuelhere.app.providers.MimitLive.cachedOffer(
+                        rows.getString(11), rows.getLong(0), type, mode, now);
+                boolean useLive = live != null && live.reportedAt() >= reported;
                 stations.add(new MapStation(rows.getLong(0), rows.getDouble(1), rows.getDouble(2), rows.getString(3),
                         PlainCase.of(rows.getString(4)), PlainCase.of(rows.getString(5)),
                         PlainCase.of(rows.getString(6)), rows.getInt(7) == 1,
-                        priced ? rows.getDouble(8) : Double.NaN, priced && rows.getInt(9) == 1,
-                        priced ? rows.getLong(10) : 0));
+                        useLive ? live.price() : priced ? rows.getDouble(8) : Double.NaN,
+                        useLive ? live.self() : priced && rows.getInt(9) == 1,
+                        useLive ? live.reportedAt() : reported));
             }
         }
         return stations;

@@ -178,4 +178,11 @@
     <string name="map_national_average">Media Italia: %1$s %2$s</string>
     <string name="map_visible_average">Media in vista: %1$s %2$s</string>
     <string name="map_average_pair">%1$s · %2$s</string>
+    <string name="favorites_order">Ordine dei preferiti</string>
+    <string name="favorites_order_distance">Distanza minima</string>
+    <string name="favorites_order_price">Prezzo minimo</string>
+    <string name="favorites_order_custom">Personalizzato</string>
+    <string name="favorites_reorder">Riordina preferiti</string>
+    <string name="favorites_move_up">Sposta su</string>
+    <string name="favorites_move_down">Sposta giù</string>
 </resources>

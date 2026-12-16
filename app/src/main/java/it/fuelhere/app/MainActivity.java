@@ -766,6 +766,13 @@ public final class MainActivity extends Activity {
                     (double) listRadius(tab)), place) + "\n" + filters : filters;
             if (listAverage != null) detail += " · " + listAverage;
             addCard(heading, detail, null);
+            if (tab == Tab.FAVORITES && Favorites.order(this) == Favorites.Order.CUSTOM
+                    && Favorites.all(this).size() > 1) {
+                TextView reorder = new TextView(this, null, 0, R.style.FuelText_OutlinedButton);
+                reorder.setText(R.string.favorites_reorder);
+                reorder.setOnClickListener(v -> openFavoriteOrder());
+                content.addView(reorder, new LinearLayout.LayoutParams(-1, -2));
+            }
             if (listRows == null) {
                 addMuted(getString(R.string.list_loading));
             } else if (listRows.isEmpty()) {
@@ -776,6 +783,60 @@ public final class MainActivity extends Activity {
             }
         }
         addMuted(dataText());
+    }
+
+    private void openFavoriteOrder() {
+        var ids = Favorites.orderedIds(this);
+        FuelType type = fuel;
+        FuelMode service = mode;
+        Background.IO.execute(() -> {
+            var stations = StationDatabase.get(this).stationsWithIds(ids, type, service);
+            var byId = new java.util.HashMap<Long, MapStation>();
+            for (MapStation station : stations) byId.put(station.id(), station);
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || tab != Tab.FAVORITES) return;
+                Sheet sheet = new Sheet(this, getString(R.string.favorites_reorder));
+                drawFavoriteOrder(sheet, byId);
+                sheet.show();
+            });
+        });
+    }
+
+    private void drawFavoriteOrder(Sheet sheet, java.util.Map<Long, MapStation> stations) {
+        var ids = Favorites.orderedIds(this);
+        LinearLayout body = sheet.body();
+        body.removeAllViews();
+        for (int i = 0; i < ids.size(); i++) {
+            long id = ids.get(i);
+            MapStation station = stations.get(id);
+            if (station == null) continue;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView label = new TextView(this, null, 0, R.style.FuelText_Subhead);
+            String brand = Brands.name(station.brand());
+            label.setText((brand == null ? getString(R.string.brands_unbranded) : brand)
+                    + "\n" + getString(R.string.station_address_line, station.address(), station.municipality()));
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            favoriteMoveButton(row, sheet, stations, id, -1, i > 0);
+            favoriteMoveButton(row, sheet, stations, id, 1, i + 1 < ids.size());
+            body.addView(row);
+        }
+    }
+
+    private void favoriteMoveButton(LinearLayout row, Sheet sheet, java.util.Map<Long, MapStation> stations,
+                                    long id, int step, boolean enabled) {
+        TextView button = new TextView(this, null, 0, R.style.FuelText_Button);
+        button.setText(step < 0 ? "↑" : "↓");
+        button.setTextSize(20);
+        button.setContentDescription(getString(step < 0 ? R.string.favorites_move_up : R.string.favorites_move_down));
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : 0.35f);
+        button.setOnClickListener(v -> {
+            Favorites.move(this, id, step);
+            drawFavoriteOrder(sheet, stations);
+            refreshList();
+        });
+        row.addView(button, new LinearLayout.LayoutParams(sheet.dp(48), sheet.dp(48)));
     }
 
     private void addMuted(String text) {
@@ -844,7 +905,8 @@ public final class MainActivity extends Activity {
         FuelType type = fuel;
         FuelMode prices = mode;
         MapFilter chosen = filter;
-        java.util.Set<Long> starred = Favorites.all(this);
+        List<Long> starred = Favorites.orderedIds(this);
+        Favorites.Order favoriteOrder = Favorites.order(this);
         StationDatabase db = StationDatabase.get(this);
         Background.IO.execute(() -> {
             List<StationLists.Ranked> rows;
@@ -862,6 +924,18 @@ public final class MainActivity extends Activity {
                 } else {
                     rows = new java.util.ArrayList<>();
                     for (MapStation station : stations) rows.add(new StationLists.Ranked(station, Double.NaN));
+                }
+                var positions = new java.util.HashMap<Long, Integer>();
+                for (int i = 0; i < starred.size(); i++) positions.put(starred.get(i), i);
+                java.util.Comparator<StationLists.Ranked> manual = java.util.Comparator.comparingInt(
+                        row -> positions.get(row.station().id()));
+                switch (favoriteOrder) {
+                    case CUSTOM -> rows.sort(manual);
+                    case PRICE -> rows.sort(java.util.Comparator
+                            .comparingDouble((StationLists.Ranked row) -> row.station().price())
+                            .thenComparingDouble(StationLists.Ranked::km).thenComparing(manual));
+                    case DISTANCE -> rows.sort(java.util.Comparator.comparingDouble(StationLists.Ranked::km)
+                            .thenComparing(manual));
                 }
             } else if (!located) {
                 rows = List.of();
@@ -1028,6 +1102,7 @@ public final class MainActivity extends Activity {
             message.setText(R.string.live_loading);
             Background.IO.execute(() -> {
                 String result = LivePriceText.lookup(this, db, station.id(), type, service, station.reportedAt(), locale);
+                runOnUiThread(stationMap::onPricesUpdated);
                 runOnUiThread(() -> {
                     if (isDestroyed() || !button.isAttachedToWindow()) return;
                     button.setEnabled(true);
@@ -1036,7 +1111,8 @@ public final class MainActivity extends Activity {
             });
         });
         priceAction(sheet, actions, R.drawable.ic_price_history, R.string.history, v ->
-                HistorySheet.show(this, station.id(), station.address(), type, service, getString(fuelName(type))));
+                HistorySheet.show(this, station.id(), station.address(), type, service, getString(fuelName(type)),
+                        stationMap::onPricesUpdated));
     }
 
     private void priceAction(Sheet sheet, FlowLayout row, int icon, int label, View.OnClickListener action) {

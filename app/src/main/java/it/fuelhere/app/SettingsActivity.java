@@ -20,6 +20,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 import it.fuelhere.app.map.StationMap;
+import it.fuelhere.app.data.Favorites;
 import it.fuelhere.app.providers.FranceProvider;
 import it.fuelhere.app.providers.DenmarkProvider;
 import it.fuelhere.app.providers.RomaniaProvider;
@@ -86,6 +87,13 @@ public final class SettingsActivity extends Activity {
                 getString(R.string.group_normal), getString(R.string.group_strong)},
                 () -> it.fuelhere.app.map.StationMap.grouping(this).ordinal(), index -> {
             it.fuelhere.app.map.StationMap.saveGrouping(this, it.fuelhere.app.map.MapClusters.Grouping.values()[index]);
+            showOverview();
+        });
+        choice(screen, R.id.setting_favorites_order, new String[]{
+                getString(R.string.favorites_order_distance), getString(R.string.favorites_order_price),
+                getString(R.string.favorites_order_custom)
+        }, () -> Favorites.order(this).ordinal(), index -> {
+            Favorites.saveOrder(this, Favorites.Order.values()[index]);
             showOverview();
         });
         subpage(screen, R.id.setting_nearest_radius,

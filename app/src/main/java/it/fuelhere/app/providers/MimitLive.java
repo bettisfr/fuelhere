@@ -37,6 +37,14 @@ public final class MimitLive {
         return result;
     }
 
+    public static FuelPrice cachedOffer(String body, long id, FuelType type, FuelMode mode, long now) {
+        try {
+            return select(body, id, type, mode, now);
+        } catch (JSONException ignored) {
+            return null;
+        }
+    }
+
     static FuelPrice select(String body, long id, FuelType type, FuelMode mode, long now) throws JSONException {
         JSONObject station = new JSONObject(body);
         if (station.getLong("id") != id) throw new JSONException("Wrong station");
