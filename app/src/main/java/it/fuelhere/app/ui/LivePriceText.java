@@ -28,21 +28,36 @@ public final class LivePriceText {
         return type == FuelType.CNG || type == FuelType.LNG ? "€/kg" : "€/l";
     }
 
-    /** Blocking lookup shared by the station sheet and the map popup. */
-    public static String lookup(Context context, StationDatabase db, long id, FuelType type,
-                                FuelMode service, long dailyReported, Locale locale) {
+    public enum Status { UNCHANGED, CHANGED, UNAVAILABLE }
+
+    public record Result(Status status, FuelPrice offer) {}
+
+    /** Blocking lookup; presentation is handled separately by format. */
+    public static Result lookup(StationDatabase db, long id, FuelType type,
+                                FuelMode service, long dailyReported, double displayedPrice, boolean displayedSelf) {
         try {
             FuelPrice offer = MimitLive.load(db, id, type, service);
-            if (offer != null && offer.reportedAt() >= dailyReported) {
-                String date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-                        .withLocale(locale).withZone(ZoneId.of("Europe/Rome"))
-                        .format(Instant.ofEpochSecond(offer.reportedAt()));
-                return context.getString(R.string.live_result, offer.price(), unit(type),
-                        context.getString(offer.self() ? R.string.fuel_self : R.string.fuel_attended), date);
-            }
+            return compare(offer, dailyReported, displayedPrice, displayedSelf);
         } catch (Exception unavailable) {
             android.util.Log.w("FuelHere", "Price check failed for " + id, unavailable);
+            return new Result(Status.UNAVAILABLE, null);
         }
-        return context.getString(R.string.live_unavailable);
+    }
+
+    public static Result compare(FuelPrice offer, long reported, double price, boolean self) {
+        if (offer == null || offer.reportedAt() < reported) return new Result(Status.UNAVAILABLE, null);
+        boolean unchanged = offer.reportedAt() == reported && offer.price() == price && offer.self() == self;
+        return new Result(unchanged ? Status.UNCHANGED : Status.CHANGED, offer);
+    }
+
+    public static String format(Context context, Result result, Locale locale) {
+        if (result.status() == Status.UNCHANGED) return context.getString(R.string.live_unchanged);
+        if (result.status() == Status.UNAVAILABLE) return context.getString(R.string.live_unavailable);
+        FuelPrice offer = result.offer();
+        String date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                .withLocale(locale).withZone(ZoneId.of("Europe/Rome"))
+                .format(Instant.ofEpochSecond(offer.reportedAt()));
+        return context.getString(R.string.live_result, offer.price(), unit(offer.type()),
+                context.getString(offer.self() ? R.string.fuel_self : R.string.fuel_attended), date);
     }
 }

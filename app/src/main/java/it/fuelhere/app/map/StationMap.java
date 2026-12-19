@@ -1,5 +1,7 @@
 package it.fuelhere.app.map;
 
+import it.fuelhere.app.ui.FuelLabels;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
@@ -330,17 +332,20 @@ public final class StationMap {
             if (id <= 0) return;
             activity.runOnUiThread(() -> {
                 if (!activity.isDestroyed()) it.fuelhere.app.ui.HistorySheet.show(activity, id, address, fuel, mode,
-                        activity.getString(it.fuelhere.app.MainActivity.fuelName(fuel)), StationMap.this::onPricesUpdated);
+                        activity.getString(FuelLabels.fuelName(fuel)), StationMap.this::onPricesUpdated);
             });
         }
 
-        @JavascriptInterface public void checkPrice(long id, long dailyReported, int token, String selection) {
+        @JavascriptInterface public void checkPrice(long id, long dailyReported, double displayedPrice,
+                                                    boolean displayedSelf, int token, String selection) {
             if (id <= 0) return;
             FuelType type = fuel;
             FuelMode service = mode;
             if (!selection.equals(type.name() + "/" + service.name())) return;
             Background.IO.execute(() -> {
-                String result = LivePriceText.lookup(activity, db, id, type, service, dailyReported, locale);
+                LivePriceText.Result outcome = LivePriceText.lookup(db, id, type, service, dailyReported,
+                        displayedPrice, displayedSelf);
+                String result = LivePriceText.format(activity, outcome, locale);
                 String script = "showLivePrice(" + id + "," + token + "," + safe(JSONObject.quote(result)) + ")";
                 activity.runOnUiThread(() -> {
                     if (!activity.isDestroyed() && !hoursPool.isShutdown()) {
@@ -617,6 +622,8 @@ public final class StationMap {
                 item.put("unit", "EUR".equals(currency) ? LivePriceText.unit(type) : currencyLabel(currency));
                 item.put("favorite", favorites.contains(station.id()));
                 if (station.priced()) {
+                    item.put("rawPrice", station.price());
+                    item.put("self", station.self());
                     item.put("price", price(station.price(), currency));
                     double shade = comparison.shade(station);
                     if (!Double.isNaN(shade)) item.put("shade", shade);

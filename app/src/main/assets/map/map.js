@@ -246,9 +246,9 @@ function popup(station) {
     const pin = pins.get(station.id);
     if (pin && station.mimit) {
         const check = priceAction(priceTexts.check, 'M20 5V11H14 M20 11A8 8 0 1 0 19 16');
-        check.disabled = !!pin.check && !pin.check.text;
-        const status = element('div', 'popup-small', pin.check ? pin.check.text || priceTexts.loading : '');
-        status.hidden = !pin.check;
+        check.disabled = !!pin.check && pin.check.text === undefined;
+        const status = element('div', 'popup-small', pin.check ? pin.check.text ?? priceTexts.loading : '');
+        status.hidden = !pin.check || pin.check.text === '';
         check.addEventListener('click', event => {
             // Keep the tap inside the popup even when the cached response arrives immediately.
             event.stopPropagation();
@@ -257,7 +257,8 @@ function popup(station) {
             check.disabled = true;
             status.hidden = false;
             status.textContent = priceTexts.loading;
-            FuelHere.checkPrice(station.id, station.dailyReported, pin.check.token, station.selection);
+            FuelHere.checkPrice(station.id, station.dailyReported, station.rawPrice ?? 0,
+                !!station.self, pin.check.token, station.selection);
         });
         const history = priceAction(priceTexts.history, 'M3 4V20H21 M6 15L11 10L15 13L21 6');
         history.addEventListener('click', event => {

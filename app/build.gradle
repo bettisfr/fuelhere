@@ -9,7 +9,7 @@ dependencies {
 }
 
 def buildDate = java.time.LocalDate.now().toString()
-def releaseVersion = '0.1.8'
+def releaseVersion = '0.1.9'
 
 android {
     namespace 'it.fuelhere.app'
@@ -18,7 +18,7 @@ android {
         applicationId 'it.fuelhere.app'
         minSdk 26
         targetSdk 35
-        versionCode 10
+        versionCode 11
         versionName releaseVersion
         resValue 'string', 'fuel_version_name', versionName
         resValue 'string', 'fuel_version_date', buildDate

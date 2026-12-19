@@ -1,22 +1,15 @@
 package it.fuelhere.app;
 
+import it.fuelhere.app.ui.FuelLabels;
+
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.TextWatcher;
-import android.text.style.ForegroundColorSpan;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -32,17 +25,11 @@ import java.util.Locale;
 import it.fuelhere.app.data.Favorites;
 import it.fuelhere.app.data.MapStation;
 import it.fuelhere.app.data.PriceAge;
-import it.fuelhere.app.data.OpeningHours;
 import it.fuelhere.app.data.StationLists;
 import it.fuelhere.app.map.Brands;
 import it.fuelhere.app.map.PriceComparison;
-import it.fuelhere.app.providers.MimitHours;
 import it.fuelhere.app.ui.LivePriceText;
-import it.fuelhere.app.ui.HistorySheet;
 import it.fuelhere.app.ui.Sheet;
-import it.fuelhere.app.ui.FlowLayout;
-import it.fuelhere.app.ui.Directions;
-import it.fuelhere.app.ui.HoursText;
 import it.fuelhere.app.data.FuelMode;
 import it.fuelhere.app.data.FuelType;
 import it.fuelhere.app.data.StationDatabase;
@@ -65,10 +52,6 @@ public final class MainActivity extends Activity {
 
     /** The Nearest list looks this far, the Cheapest list this far, and each shows at most LIST_SIZE. */
     private static final int LIST_SIZE = 30;
-
-    /** The fuels offered above the map, in menu order. */
-    private static final FuelType[] FUELS = {FuelType.GASOLINE, FuelType.DIESEL, FuelType.LPG, FuelType.CNG,
-            FuelType.HVO, FuelType.PREMIUM_GASOLINE, FuelType.PREMIUM_DIESEL, FuelType.LNG};
 
     private enum LocationState { FINDING, FOUND, PERMISSION_OFF, UNAVAILABLE }
 
@@ -99,12 +82,8 @@ public final class MainActivity extends Activity {
     private String placeName;
     /** The place was chosen by search rather than found by the phone. */
     private boolean placeChosen;
-    private View headerRow;
-    private View searchPanel;
-    private EditText searchEntry;
-    private LinearLayout searchResults;
+    private PlaceSearchPanel placeSearch;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private Runnable pendingSearch;
     private StationDatabase.Summary data;
     private boolean dataLoading;
     private boolean dataFailed;
@@ -144,9 +123,12 @@ public final class MainActivity extends Activity {
             if (dataFailed) loadData(true);
         });
         stationMap = new StationMap(this, (WebView) findViewById(R.id.map_web), fuel, mode, filter);
-        placeHeader.setOnClickListener(view -> openSearch());
+        placeHeader.setOnClickListener(view -> placeSearch.openSearch());
         findViewById(R.id.locate_me).setOnClickListener(view -> currentLocation(true));
-        setUpSearch();
+        placeSearch = new PlaceSearchPanel(this,
+                () -> new PlaceSearchPanel.State(latitude, longitude, fuel, mode),
+                () -> currentLocation(true), this::choosePlace, this::showDetails, this::distance);
+        placeSearch.bind();
         findViewById(R.id.open_settings).setOnClickListener(view ->
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setOnClickListener(view -> selectTab(each));
@@ -202,6 +184,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         phoneLocation.cancel();
+        placeSearch.destroy();
         stationMap.destroy();
         super.onDestroy();
     }
@@ -270,149 +253,16 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void setUpSearch() {
-        headerRow = findViewById(R.id.header_row);
-        searchPanel = findViewById(R.id.search_panel);
-        searchEntry = findViewById(R.id.search_entry);
-        searchResults = findViewById(R.id.search_results);
-        View clear = findViewById(R.id.search_clear);
-        View current = findViewById(R.id.search_current);
-        findViewById(R.id.search_back).setOnClickListener(view -> closeSearch());
-        clear.setOnClickListener(view -> searchEntry.setText(""));
-        current.setOnClickListener(view -> {
-            closeSearch();
-            currentLocation(true);
-        });
-        searchEntry.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable text) {
-                if (pendingSearch != null) main.removeCallbacks(pendingSearch);
-                String query = text.toString().trim();
-                clear.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
-                current.setVisibility(query.isEmpty() ? View.VISIBLE : View.GONE);
-                searchResults.removeAllViews();
-                if (query.length() < 2) return;
-                pendingSearch = () -> searchPlaces(query);
-                main.postDelayed(pendingSearch, 300);
-            }
-        });
-        searchEntry.setOnEditorActionListener((view, action, event) -> {
-            if (action != EditorInfo.IME_ACTION_SEARCH) return false;
-            if (pendingSearch != null) main.removeCallbacks(pendingSearch);
-            String query = searchEntry.getText().toString().trim();
-            if (query.length() >= 2) searchPlaces(query);
-            return true;
-        });
-    }
-
-    private void openSearch() {
-        headerRow.setVisibility(View.GONE);
-        searchPanel.setVisibility(View.VISIBLE);
-        searchEntry.setText("");
-        searchEntry.requestFocus();
-        searchEntry.post(() -> getSystemService(InputMethodManager.class)
-                .showSoftInput(searchEntry, InputMethodManager.SHOW_IMPLICIT));
-    }
-
-    private void closeSearch() {
-        if (pendingSearch != null) main.removeCallbacks(pendingSearch);
-        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(searchEntry.getWindowToken(), 0);
-        searchPanel.setVisibility(View.GONE);
-        headerRow.setVisibility(View.VISIBLE);
-    }
-
-    @SuppressWarnings("deprecation") // Back handling without AndroidX; the panel is part of this activity.
+    @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (searchPanel.getVisibility() == View.VISIBLE) closeSearch();
+        if (placeSearch.isOpen()) placeSearch.closeSearch();
         else super.onBackPressed();
-    }
-
-    private void searchPlaces(String query) {
-        searchResults.removeAllViews();
-        searchResults.addView(searchRow(getString(R.string.searching), null, 0));
-        String language = appLocale().getLanguage();
-        double fromLatitude = latitude, fromLongitude = longitude;
-        FuelType searchFuel = fuel;
-        FuelMode searchMode = mode;
-        Background.IO.execute(() -> {
-            // Stations by brand, name or address: around the place shown when there is one, else anywhere.
-            boolean located = !Double.isNaN(fromLatitude);
-            double[] box = located ? new double[]{fromLatitude - 0.6, fromLongitude - 0.8,
-                    fromLatitude + 0.6, fromLongitude + 0.8} : null;
-            List<StationLists.Ranked> stations = new java.util.ArrayList<>();
-            for (MapStation station : StationDatabase.get(this).search(query, box, searchFuel, searchMode)) {
-                stations.add(new StationLists.Ranked(station, located ? StationLists.km(fromLatitude, fromLongitude,
-                        station.latitude(), station.longitude()) : Double.NaN));
-            }
-            if (located) stations.sort(java.util.Comparator.comparingDouble(StationLists.Ranked::km));
-            List<StationLists.Ranked> nearestFound = stations.subList(0, Math.min(5, stations.size()));
-            List<PlaceSearch.Place> places;
-            try {
-                places = PlaceSearch.search(query, language);
-            } catch (Exception error) {
-                android.util.Log.w("FuelHere", "Place search failed", error);
-                places = null;
-            }
-            List<PlaceSearch.Place> found = places;
-            runOnUiThread(() -> {
-                if (isDestroyed() || !query.equals(searchEntry.getText().toString().trim())) return;
-                searchResults.removeAllViews();
-                if (!nearestFound.isEmpty()) {
-                    searchResults.addView(searchRow(getString(R.string.search_stations), null, 0));
-                    for (StationLists.Ranked ranked : nearestFound) {
-                        MapStation station = ranked.station();
-                        String brand = Brands.name(station.brand());
-                        String detail = getString(R.string.station_address_line, station.address(), station.municipality())
-                                + (Double.isNaN(ranked.km()) ? "" : " · " + distance(ranked.km()));
-                        TextView row = searchRow(brand != null ? brand : getString(R.string.brands_unbranded), detail,
-                                R.drawable.ic_place);
-                        row.setOnClickListener(view -> {
-                            closeSearch();
-                            showDetails(ranked);
-                        });
-                        searchResults.addView(row);
-                    }
-                    if (found != null && !found.isEmpty()) {
-                        searchResults.addView(searchRow(getString(R.string.search_places), null, 0));
-                    }
-                }
-                if (found == null) {
-                    searchResults.addView(searchRow(getString(R.string.search_unavailable), null, 0));
-                } else if (found.isEmpty()) {
-                    searchResults.addView(searchRow(getString(R.string.no_places_found), null, 0));
-                }
-                if (found != null) for (PlaceSearch.Place place : found) {
-                    TextView row = searchRow(place.name(), place.detail(), R.drawable.ic_place);
-                    row.setOnClickListener(view -> choosePlace(place));
-                    searchResults.addView(row);
-                }
-            });
-        });
-    }
-
-    private TextView searchRow(String title, String detail, int icon) {
-        TextView row = new TextView(this, null, 0, R.style.FuelText_SearchRow);
-        SpannableStringBuilder text = new SpannableStringBuilder(title);
-        if (detail != null && !detail.isEmpty()) {
-            int start = text.length() + 1;
-            text.append('\n').append(detail);
-            text.setSpan(new ForegroundColorSpan(getColor(R.color.fuel_muted)), start, text.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            text.setSpan(new android.text.style.RelativeSizeSpan(0.85f), start, text.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        row.setText(text);
-        row.setFocusable(icon != 0);
-        if (icon == 0) row.setBackground(null);
-        row.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
-        return row;
     }
 
     /** Shows the stations around a place found by search; the phone's position stays on the map. */
     private void choosePlace(PlaceSearch.Place place) {
         phoneLocation.cancel();
-        closeSearch();
+        placeSearch.closeSearch();
         latitude = place.latitude();
         longitude = place.longitude();
         placeName = place.name();
@@ -531,94 +381,12 @@ public final class MainActivity extends Activity {
     }
 
     private void showFilters(List<String> listedBrands) {
-        Sheet sheet = new Sheet(this, getString(R.string.filters_title));
-        FuelType[] chosenFuel = {fuel};
-        FuelMode[] chosenMode = {mode};
-        MapFilter.Roads[] chosenRoads = {filter.roads()};
-        boolean[] switches = {filter.belowAverage(), filter.recentOnly(), filter.hideClosed()};
-        java.util.Set<String> chosenBrands = new java.util.LinkedHashSet<>(filter.brands());
-        chosenBrands.retainAll(brandKeys(listedBrands));
-
-        sheet.section(R.string.fuel_choice_title);
-        single(sheet, FUELS, chosenFuel, each -> getString(fuelName(each)));
-        sheet.section(R.string.mode_choice_title);
-        single(sheet, FuelMode.values(), chosenMode, each -> getString(modeName(each)));
-        sheet.section(R.string.roads_title);
-        int[] roadNames = {R.string.roads_all, R.string.roads_no_highways, R.string.roads_highways_only};
-        single(sheet, MapFilter.Roads.values(), chosenRoads, each -> getString(roadNames[each.ordinal()]));
-
-        sheet.section(R.string.price_title);
-        FlowLayout prices = sheet.chips();
-        toggle(sheet, prices, R.string.filter_below_average, switches, 0);
-        toggle(sheet, prices, R.string.filter_recent, switches, 1);
-        sheet.section(R.string.hours_title);
-        toggle(sheet, sheet.chips(), R.string.filter_hide_closed, switches, 2);
-
-        sheet.section(R.string.brands_title);
-        FlowLayout brands = sheet.chips();
-        TextView all = sheet.chip(brands, getString(R.string.brands_all), chosenBrands.isEmpty(), null);
-        List<TextView> brandChips = new java.util.ArrayList<>();
-        for (String key : brandKeys(listedBrands)) {
-            TextView chip = sheet.chip(brands, brandLabel(key), chosenBrands.contains(key), view -> {
-                if (!chosenBrands.remove(key)) chosenBrands.add(key);
-                view.setSelected(chosenBrands.contains(key));
-                all.setSelected(chosenBrands.isEmpty());
-            });
-            brandChips.add(chip);
-        }
-        all.setOnClickListener(view -> {
-            chosenBrands.clear();
-            for (TextView chip : brandChips) chip.setSelected(false);
-            all.setSelected(true);
-        });
-
-        sheet.button(getString(R.string.filters_reset), false, 1, () -> {
-            sheet.dismiss();
-            mode = FuelMode.LOWEST;
-            filter = MapFilter.NONE;
+        new FilterSheet(this, fuel, mode, filter, chosen -> {
+            fuel = chosen.fuel();
+            mode = chosen.mode();
+            filter = chosen.filter();
             applyFilters();
-        });
-        sheet.button(getString(R.string.filters_apply), true, 1, () -> {
-            sheet.dismiss();
-            fuel = chosenFuel[0];
-            mode = chosenMode[0];
-            filter = new MapFilter(chosenRoads[0], switches[0], switches[1], chosenBrands, switches[2]);
-            applyFilters();
-        });
-        sheet.show();
-    }
-
-    /** Chips of which exactly one is chosen, kept in {@code chosen[0]}. */
-    private <T> void single(Sheet sheet, T[] values, T[] chosen, java.util.function.Function<T, String> label) {
-        FlowLayout row = sheet.chips();
-        List<TextView> chips = new java.util.ArrayList<>();
-        for (T value : values) {
-            chips.add(sheet.chip(row, label.apply(value), value == chosen[0], view -> {
-                chosen[0] = value;
-                for (TextView chip : chips) chip.setSelected(chip == view);
-            }));
-        }
-    }
-
-    /** A chip that switches {@code switches[index]} on and off. */
-    private void toggle(Sheet sheet, FlowLayout row, int label, boolean[] switches, int index) {
-        sheet.chip(row, getString(label), switches[index], view -> {
-            switches[index] = !switches[index];
-            view.setSelected(switches[index]);
-        });
-    }
-
-    /** The keys the brand choice offers: the listed brands and the rest together. */
-    private static java.util.Set<String> brandKeys(List<String> listedBrands) {
-        java.util.Set<String> keys = new java.util.LinkedHashSet<>(listedBrands);
-        keys.add(MapFilter.OTHER_BRANDS);
-        return keys;
-    }
-
-    private String brandLabel(String key) {
-        if (key.equals(MapFilter.OTHER_BRANDS)) return getString(R.string.brands_other);
-        String name = it.fuelhere.app.map.Brands.name(key);
-        return name != null ? name : getString(R.string.brands_unbranded);
+        }).show(listedBrands);
     }
 
     private void refreshNationalAverage() {
@@ -675,27 +443,6 @@ public final class MainActivity extends Activity {
         };
     }
 
-    public static int fuelName(FuelType type) {
-        return switch (type) {
-            case GASOLINE -> R.string.fuel_gasoline;
-            case PREMIUM_GASOLINE -> R.string.fuel_premium_gasoline;
-            case DIESEL -> R.string.fuel_diesel;
-            case PREMIUM_DIESEL -> R.string.fuel_premium_diesel;
-            case HVO -> R.string.fuel_hvo;
-            case LPG -> R.string.fuel_lpg;
-            case CNG -> R.string.fuel_cng;
-            case LNG, OTHER -> R.string.fuel_lng;
-        };
-    }
-
-    static int modeName(FuelMode mode) {
-        return switch (mode) {
-            case LOWEST -> R.string.mode_any;
-            case SELF -> R.string.mode_self_only;
-            case ATTENDED -> R.string.mode_full_only;
-        };
-    }
-
     private static <E extends Enum<E>> E enumValue(Class<E> type, String name, E fallback) {
         if (name == null) return fallback;
         try {
@@ -728,7 +475,7 @@ public final class MainActivity extends Activity {
         if (!onMap) renderList();
         findViewById(R.id.active_filters).setVisibility(
                 filter.active() > 0 || mode != FuelMode.LOWEST ? View.VISIBLE : View.GONE);
-        filterLabel.setText(fuelName(fuel));
+        filterLabel.setText(FuelLabels.fuelName(fuel));
         filterLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_pump, 0, 0, 0);
         filterLabel.setCompoundDrawablePadding(Math.round(6 * getResources().getDisplayMetrics().density));
         filterLabel.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(fuelColor(fuel)));
@@ -760,7 +507,7 @@ public final class MainActivity extends Activity {
                             : getString(R.string.list_needs_place), retry ? () -> currentLocation(true) : null);
         } else {
             String heading = getString(tabName(tab));
-            String filters = getString(R.string.filter_label, getString(fuelName(fuel)), getString(modeName(mode)));
+            String filters = getString(R.string.filter_label, getString(FuelLabels.fuelName(fuel)), getString(FuelLabels.modeName(mode)));
             if (filter.active() > 0) filters = getString(R.string.filter_label_more, filters, filter.active());
             String detail = needsPlace ? getString(R.string.list_within, String.format(appLocale(), "%.0f",
                     (double) listRadius(tab)), place) + "\n" + filters : filters;
@@ -978,161 +725,11 @@ public final class MainActivity extends Activity {
                 .filter(MapStation::priced).collect(java.util.stream.Collectors.toList());
     }
 
-    /** A station's details: price, address, declared hours and services, directions, map and star. */
     private void showDetails(StationLists.Ranked row) {
-        MapStation station = row.station();
-        String brand = Brands.name(station.brand());
-        String title = brand != null ? brand : getString(R.string.brands_unbranded);
-        Sheet sheet = new Sheet(this, title);
-        LinearLayout body = sheet.body();
-        Locale locale = appLocale();
-        String place = station.address() + ", " + station.municipality();
-        if (station.name() != null && !station.name().isBlank()) detail(body, station.name(), R.style.FuelText_Subhead, 2);
-        detail(body, place, R.style.FuelText_Body_Muted, 14);
-
-        // The price, large, with its service and age beside it.
-        LinearLayout price = new LinearLayout(this);
-        price.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView value = new TextView(this, null, 0, R.style.FuelText_SheetTitle);
-        value.setTextSize(30);
-        value.setTextColor(getColor(R.color.fuel_accent));
-        value.setText(station.priced() ? String.format(locale, "%.3f %s", station.price(),
-                LivePriceText.unit(fuel)) : "–");
-        price.addView(value);
-        if (station.priced()) {
-            TextView service = new TextView(this, null, 0, R.style.FuelText_Tag);
-            service.setText(getString(station.self() ? R.string.fuel_self : R.string.fuel_attended));
-            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
-            gap.setMarginStart(sheet.dp(10));
-            price.addView(service, gap);
-        }
-        body.addView(price);
-        String when = station.priced() ? getString(R.string.map_reported, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                .withLocale(locale).withZone(java.time.ZoneId.of("Europe/Rome"))
-                .format(java.time.Instant.ofEpochSecond(station.reportedAt()))) : getString(R.string.map_no_price);
-        if (!Double.isNaN(row.km())) when += " · " + distance(row.km());
-        detail(body, getString(fuelName(fuel)) + " · " + when, R.style.FuelText_Body_Muted, 4);
-
-        addLiveCheck(sheet, station, fuel, mode, locale);
-        sheet.section(R.string.hours_title);
-        TextView status = detail(body, "…", R.style.FuelText_Subhead, 2);
-        TextView today = detail(body, "", R.style.FuelText_Body_Muted, 8);
-        FlowLayout services = new FlowLayout(this, sheet.dp(6));
-        body.addView(services);
-        TextView phone = detail(body, "", R.style.FuelText_Subhead, 0);
-        phone.setTextColor(getColor(R.color.fuel_accent));
-        phone.setPadding(0, sheet.dp(10), 0, 0);
-        today.setVisibility(View.GONE);
-        phone.setVisibility(View.GONE);
-        StationDatabase db = StationDatabase.get(this);
-        Background.IO.execute(() -> {
-            OpeningHours declared;
-            try {
-                declared = MimitHours.load(db, station.id());
-            } catch (Exception error) {
-                android.util.Log.w("FuelHere", "Opening hours of " + station.id() + " failed: " + error);
-                declared = null;
-            }
-            OpeningHours hours = declared;
-            runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                if (hours == null) {
-                    status.setText(R.string.hours_unknown);
-                    return;
-                }
-                java.time.ZonedDateTime now = HoursText.now();
-                OpeningHours.Status open = hours.status(now);
-                String statusText = HoursText.status(this, open);
-                status.setText(open == OpeningHours.Status.OPEN || open == OpeningHours.Status.CLOSED
-                        ? getString(R.string.marked_status, statusText) : statusText);
-                status.setTextColor(open == OpeningHours.Status.OPEN ? 0xff22a55a
-                        : open == OpeningHours.Status.CLOSED ? 0xffe04040 : getColor(R.color.fuel_muted));
-                String todayText = HoursText.today(this, hours, now);
-                if (todayText != null) {
-                    today.setText(todayText);
-                    today.setVisibility(View.VISIBLE);
-                }
-                for (String name : hours.services()) {
-                    TextView tag = new TextView(this, null, 0, R.style.FuelText_Tag);
-                    tag.setText(name);
-                    services.addView(tag);
-                }
-                if (hours.phone() != null) {
-                    phone.setText(getString(R.string.hours_phone, hours.phone()));
-                    phone.setVisibility(View.VISIBLE);
-                    phone.setOnClickListener(view -> {
-                        try {
-                            startActivity(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + hours.phone())));
-                        } catch (android.content.ActivityNotFoundException ignored) { }
-                    });
-                }
-            });
-        });
-
-        sheet.button(getString(R.string.directions_short), true, 1, () ->
-                Directions.open(this, station.latitude(), station.longitude(), title + " " + station.name()));
-        sheet.button(getString(R.string.show_on_map_short), false, 1, () -> {
-            sheet.dismiss();
+        new StationDetails(this, fuel, mode, stationMap::onPricesUpdated, station -> {
             selectTab(Tab.MAP);
             stationMap.showStation(station.latitude(), station.longitude());
-        });
-        TextView[] star = new TextView[1];
-        star[0] = sheet.button(Favorites.contains(this, station.id()) ? "★" : "☆", false, 0, () -> {
-            boolean now = Favorites.toggle(this, station.id());
-            star[0].setText(now ? "★" : "☆");
-            star[0].setContentDescription(getString(now ? R.string.favorite_remove : R.string.favorite_add));
-            stationMap.reload();
-            refreshList();
-        });
-        star[0].setTextSize(20);
-        star[0].setContentDescription(getString(Favorites.contains(this, station.id())
-                ? R.string.favorite_remove : R.string.favorite_add));
-        sheet.show();
-    }
-
-    private void addLiveCheck(Sheet sheet, MapStation station, FuelType type, FuelMode service, Locale locale) {
-        FlowLayout actions = sheet.chips();
-        TextView message = detail(sheet.body(), "", R.style.FuelText_Body_Muted, 4);
-        message.setVisibility(View.GONE);
-        StationDatabase db = StationDatabase.get(this);
-        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        priceAction(sheet, actions, R.drawable.ic_price_refresh, R.string.live_check, button -> {
-            button.setEnabled(false);
-            message.setVisibility(View.VISIBLE);
-            message.setText(R.string.live_loading);
-            Background.IO.execute(() -> {
-                String result = LivePriceText.lookup(this, db, station.id(), type, service, station.reportedAt(), locale);
-                runOnUiThread(stationMap::onPricesUpdated);
-                runOnUiThread(() -> {
-                    if (isDestroyed() || !button.isAttachedToWindow()) return;
-                    button.setEnabled(true);
-                    message.setText(result);
-                });
-            });
-        });
-        priceAction(sheet, actions, R.drawable.ic_price_history, R.string.history, v ->
-                HistorySheet.show(this, station.id(), station.address(), type, service, getString(fuelName(type)),
-                        stationMap::onPricesUpdated));
-    }
-
-    private void priceAction(Sheet sheet, FlowLayout row, int icon, int label, View.OnClickListener action) {
-        android.widget.ImageButton button = new android.widget.ImageButton(this);
-        button.setBackgroundResource(R.drawable.fuel_price_action);
-        button.setImageResource(icon);
-        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        button.setPadding(sheet.dp(15), sheet.dp(10), sheet.dp(15), sheet.dp(10));
-        button.setContentDescription(getString(label));
-        button.setTooltipText(getString(label));
-        button.setOnClickListener(action);
-        row.addView(button, sheet.dp(48), sheet.dp(38));
-    }
-
-    private TextView detail(LinearLayout body, String text, int style, int bottomDp) {
-        TextView line = new TextView(this, null, 0, style);
-        line.setText(text);
-        line.setPadding(0, 0, 0, Math.round(bottomDp * getResources().getDisplayMetrics().density));
-        body.addView(line);
-        return line;
+        }, this::distance).show(row);
     }
 
     private Locale appLocale() {

@@ -129,6 +129,7 @@
     <string name="marked_status" translatable="false">● %1$s</string>
     <string name="live_check">Check price on MIMIT</string>
     <string name="live_loading">Checking price…</string>
+    <string name="live_unchanged">Updated</string>
     <string name="live_unavailable">Live price unavailable. Daily data unchanged.</string>
     <string name="live_result">MIMIT · %1$.3f %2$s · %3$s · Reported %4$s</string>
     <string name="history">Price history</string>
