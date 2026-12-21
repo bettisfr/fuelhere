@@ -35,7 +35,7 @@ public final class MimitArchive {
         return archiveFile(cache, start).isFile();
     }
 
-    public static synchronized Map<Long,List<FuelPrice>> load(File cache, LocalDate start, long id, java.util.function.IntConsumer progress) throws Exception {
+    public static synchronized Map<Long,List<FuelPrice>> load(File cache, LocalDate start, long id, java.util.function.IntConsumer progress, Runnable check) throws Exception {
         int year = start.getYear();
         File file = archiveFile(cache, start);
         String name = file.getName();
@@ -44,7 +44,7 @@ public final class MimitArchive {
             File temp = File.createTempFile("quarter", ".part", cache);
             try {
                 try (OutputStream out = new FileOutputStream(temp)) {
-                    HttpText.download(url, 45000, out, 100_000_000, progress);
+                    HttpText.download(url, 45000, out, 100_000_000, progress, check);
                 }
                 Files.move(temp.toPath(), file.toPath());
             } finally {

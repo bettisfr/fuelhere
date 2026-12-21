@@ -24,9 +24,10 @@ public final class DailyPrices {
 
     private DailyPrices() {}
 
-    public static synchronized List<LocalDate> dates(LocalDate first, LocalDate today) throws Exception {
+    public static synchronized List<LocalDate> dates(LocalDate first, LocalDate today, Runnable check) throws Exception {
         long now = System.currentTimeMillis();
         if (now - checked >= 3600000) {
+            check.run();
             JSONArray files = new JSONObject(HttpText.read(INDEX, 15000, "User-Agent", "FuelHere")).getJSONArray("tree");
             for (int i = 0; i < files.length(); i++) {
                 Matcher match = FILE.matcher(files.getJSONObject(i).getString("path"));
@@ -37,17 +38,26 @@ public final class DailyPrices {
         return new ArrayList<>(available.subSet(first, true, today, true).descendingSet());
     }
 
-    public static synchronized List<FuelPrice> load(File cache, LocalDate date, long id, java.util.function.IntConsumer progress) throws Exception {
+    private static File dailyFile(File cache, LocalDate date) {
+        return new File(cache, "prezzo_alle_8-" + DATE.format(date) + ".csv.gz");
+    }
+
+    public static boolean cached(File cache, LocalDate date) {
+        return dailyFile(cache, date).isFile();
+    }
+
+    public static synchronized List<FuelPrice> load(File cache, LocalDate date, long id,
+            java.util.function.IntConsumer progress, Runnable check) throws Exception {
         String day = DATE.format(date);
-        String name = "prezzo_alle_8-" + day + ".csv.gz";
-        File file = new File(cache, name);
+        File file = dailyFile(cache, date);
+        String name = file.getName();
         if (!file.isFile()) {
             String url = "https://raw.githubusercontent.com/LucaDDDD/benzina-data/main/data/"
                     + day.substring(0,4) + "/" + day.substring(4,6) + "/" + name;
             File temp = File.createTempFile("daily", ".part", cache);
             try {
                 try (OutputStream out = new FileOutputStream(temp)) {
-                    HttpText.download(url, 20000, out, 4_000_000, progress);
+                    HttpText.download(url, 20000, out, 4_000_000, progress, check);
                 }
                 Files.move(temp.toPath(), file.toPath());
             } finally {

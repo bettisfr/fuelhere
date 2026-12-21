@@ -137,6 +137,8 @@
     <string name="history_best">Lowest</string>
     <string name="history_note">Dashed lines connect observations across missing days. Statistics use observed prices only. The app also loads the preceding period for comparison.</string>
     <string name="history_archive">Price history update</string>
+    <string name="history_allow_metered">Download history on metered networks (about 50 MB per quarter)</string>
+    <string name="history_waiting_network">Saved history is available. To retrieve missing dates, use an unmetered connection or allow downloads above.</string>
     <string name="history_empty">No prices for this period and service.</string>
     <string name="history_summary">Prices available for %1$d of %2$d days · %6$s\nMin %3$.3f   Avg %4$.3f   Max %5$.3f\nMedian %7$.3f   Std. dev. %8$.3f</string>
     <string name="history_change">\nAverage %1$+.2f%% vs previous period (%2$d/%3$d days)</string>

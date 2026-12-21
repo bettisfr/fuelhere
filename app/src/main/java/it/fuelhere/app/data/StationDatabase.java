@@ -16,7 +16,7 @@ import java.util.Set;
 /** Stations and prices on the phone, replaced as a whole whenever MIMIT publishes a new extraction. */
 public final class StationDatabase extends SQLiteOpenHelper {
     private static final String NAME = "stations.db";
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
 
     /** Fills a table inside an open transaction; an exception rolls the whole import back. */
     public interface Import {
@@ -53,11 +53,17 @@ public final class StationDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)");
         createHours(db);
         createHistory(db);
+        createLiveHistory(db);
     }
 
     private static void createHistory(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tracked (id INTEGER PRIMARY KEY)");
         db.execSQL("CREATE TABLE history (id INTEGER, day INTEGER, type TEXT, self INTEGER, price REAL,"
+                + " PRIMARY KEY(id,day,type,self)) WITHOUT ROWID");
+    }
+
+    private static void createLiveHistory(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS history_live (id INTEGER, day INTEGER, type TEXT, self INTEGER, price REAL,"
                 + " PRIMARY KEY(id,day,type,self)) WITHOUT ROWID");
     }
 
@@ -68,6 +74,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
                 + " FROM price WHERE station_id IN (SELECT id FROM tracked) GROUP BY station_id,type,self",
                 new Object[]{day});
         db.execSQL("DELETE FROM history WHERE day < ?", new Object[]{day - 1460});
+        db.execSQL("DELETE FROM history_live WHERE day < ?", new Object[]{day - 1460});
     }
 
     public void track(long id) {
@@ -102,11 +109,39 @@ public final class StationDatabase extends SQLiteOpenHelper {
         }
     }
 
+    public void importLiveHistory(long id, long day, FuelType type, List<FuelPrice> offers) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try (SQLiteStatement put = db.compileStatement("INSERT OR REPLACE INTO history_live VALUES(?,?,?,?,?)")) {
+            db.delete("history_live", "id=? AND day=? AND type=?",
+                    new String[]{Long.toString(id), Long.toString(day), type.name()});
+            for (FuelPrice offer : offers) {
+                put.bindLong(1, id);
+                put.bindLong(2, day);
+                put.bindString(3, type.name());
+                put.bindLong(4, offer.self() ? 1 : 0);
+                put.bindDouble(5, offer.price());
+                put.executeInsert();
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public java.util.TreeMap<Long,Double> history(long id, FuelType type, FuelMode mode) {
         var result = new java.util.TreeMap<Long,Double>();
         String service = mode == FuelMode.LOWEST ? "" : mode == FuelMode.SELF ? " AND self=1" : " AND self=0";
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT day,MIN(price) FROM history WHERE id=? AND type=?"
-                + service + " GROUP BY day", new String[]{Long.toString(id), type.name()})) {
+        String today = Long.toString(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")).toEpochDay());
+        String matching = "l.id=h.id AND l.day=h.day AND l.type=h.type AND l.self=h.self";
+        // Prefer live observations today, daily snapshots for earlier dates, and live as a fallback.
+        String observations = "SELECT h.* FROM history h WHERE h.id=? AND h.type=? AND NOT (h.day=? AND EXISTS"
+                + " (SELECT 1 FROM history_live l WHERE " + matching + ")) UNION ALL "
+                + "SELECT l.* FROM history_live l WHERE l.id=? AND l.type=? AND (l.day=? OR NOT EXISTS"
+                + " (SELECT 1 FROM history h WHERE " + matching + "))";
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT day,MIN(price) FROM (" + observations + ") WHERE 1=1"
+                + service + " GROUP BY day", new String[]{Long.toString(id), type.name(), today,
+                Long.toString(id), type.name(), today})) {
             while (rows.moveToNext()) result.put(rows.getLong(0), rows.getDouble(1));
         }
         return result;
@@ -118,11 +153,16 @@ public final class StationDatabase extends SQLiteOpenHelper {
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 6) {
+            createLiveHistory(db);
+            return;
+        }
         if (oldVersion >= 3) {
             if (oldVersion == 3) createHistory(db);
             // Older versions may have pruned rows while retaining markers that block a reimport.
             db.execSQL("DELETE FROM meta WHERE key LIKE 'history:%' OR key LIKE 'daily:%'");
             createHours(db);
+            createLiveHistory(db);
             return;
         }
         db.execSQL("DROP TABLE IF EXISTS hours");

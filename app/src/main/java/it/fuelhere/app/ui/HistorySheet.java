@@ -5,6 +5,8 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.SeekBar;
 import android.widget.LinearLayout;
+import android.widget.CheckBox;
+import android.net.ConnectivityManager;
 import android.view.Gravity;
 import java.time.format.DateTimeFormatter;
 
@@ -41,6 +43,7 @@ public final class HistorySheet {
     private volatile boolean closed;
     private FuelMode mode;
     private final Runnable pricesChanged;
+    private volatile boolean allowMetered;
 
     public static void show(Activity host, long id, String address, FuelType type, FuelMode mode, String fuel, Runnable pricesChanged) {
         new HistorySheet(host, id, address, type, mode, fuel, pricesChanged);
@@ -95,10 +98,24 @@ public final class HistorySheet {
         stats.setText(R.string.live_loading);
         line().setText(R.string.history_note);
         sheet.section(R.string.history_archive);
+        var preferences = host.getSharedPreferences("history_downloads", Activity.MODE_PRIVATE);
+        allowMetered = preferences.getBoolean("allow_metered", false);
+        CheckBox metered = new CheckBox(host);
+        metered.setText(R.string.history_allow_metered);
+        metered.setSingleLine(false);
+        metered.setPadding(metered.getPaddingLeft(), sheet.dp(8),
+                metered.getPaddingRight(), sheet.dp(8));
+        metered.setChecked(allowMetered);
+        sheet.body().addView(metered, new LinearLayout.LayoutParams(-1, -2));
         status = line();
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         downloadStatus = line();
         downloadStatus.setVisibility(View.GONE);
+        metered.setOnCheckedChangeListener((button, checked) -> {
+            allowMetered = checked;
+            preferences.edit().putBoolean("allow_metered", checked).apply();
+            updateRange();
+        });
 
         range.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar bar) {}
@@ -163,7 +180,22 @@ public final class HistorySheet {
     }
 
     private boolean active(int request) {
-        return !closed && request == estimate;
+        return !closed && !host.isDestroyed() && request == estimate;
+    }
+
+    private boolean downloadsAllowed() {
+        ConnectivityManager network = host.getSystemService(ConnectivityManager.class);
+        return allowMetered || (network != null && !network.isActiveNetworkMetered());
+    }
+
+    private void checkDownload(int request) {
+        if (!active(request) || !downloadsAllowed())
+            throw new java.util.concurrent.CancellationException();
+    }
+
+    private void archiveProgress(int request, int percent) {
+        if (!active(request)) throw new java.util.concurrent.CancellationException();
+        downloadProgress(request, percent);
     }
 
     private void progress(int request, String label) {
@@ -193,6 +225,7 @@ public final class HistorySheet {
     private void sync(int request, int days) {
         if (!active(request)) return;
         int failed = 0;
+        boolean deferred = false;
         int comparisonDays = days * 2;
         LocalDate first = today.minusDays(comparisonDays - 1L);
         try {
@@ -202,8 +235,8 @@ public final class HistorySheet {
                 FuelPrice offer = MimitLive.load(db, id, type, service);
                 if (offer != null) current.add(offer);
             }
-            db.importHistory(id, Collections.singletonMap(today.toEpochDay(), current));
-            if (!current.isEmpty()) host.runOnUiThread(pricesChanged);
+            db.importLiveHistory(id, today.toEpochDay(), type, current);
+            if (!current.isEmpty()) host.runOnUiThread(() -> { if (!host.isDestroyed()) pricesChanged.run(); });
             redraw(request);
         } catch (Exception error) {
             failed++;
@@ -216,52 +249,75 @@ public final class HistorySheet {
             LocalDate start = quarters.get(i);
             String key = "history:" + id + ":" + start;
             if (db.meta(key) != null) continue;
+            if (!downloadsAllowed() && !MimitArchive.cached(host.getCacheDir(), start)) continue;
             LocalDate from = start.isBefore(first) ? first : start;
             LocalDate to = start.plusMonths(3).minusDays(1);
             progress(request, dates.format(from) + " – " + dates.format(to));
             try {
-                var entries = MimitArchive.load(host.getCacheDir(), start, id, percent -> downloadProgress(request, percent));
+                var entries = MimitArchive.load(host.getCacheDir(), start, id, percent -> archiveProgress(request, percent), () -> checkDownload(request));
                 db.importHistory(id, entries);
                 db.setMeta(key, "1");
                 redraw(request);
+            } catch (java.util.concurrent.CancellationException cancelled) {
+                deferred = true;
             } catch (Exception error) {
                 failed++;
                 android.util.Log.w("FuelHere", "Archive " + start, error);
             }
         }
         if (!active(request)) return;
-        try {
-            List<LocalDate> missing = new ArrayList<>();
-            for (LocalDate day : DailyPrices.dates(first, today)) {
+        List<LocalDate> missing = new ArrayList<>();
+        for (LocalDate day = today; !day.isBefore(first); day = day.minusDays(1)) {
+            if (!active(request)) return;
+            LocalDate quarter = day.withDayOfMonth(1).minusMonths((day.getMonthValue() - 1) % 3);
+            if (db.meta("history:" + id + ":" + quarter) != null) continue;
+            if (db.meta("daily:" + id + ":" + day) == null) missing.add(day);
+        }
+        // Import locally cached daily files even when fetching new ones is disabled.
+        java.util.Set<LocalDate> available = new java.util.HashSet<>();
+        boolean indexLoaded = false;
+        if (missing.stream().anyMatch(day -> !DailyPrices.cached(host.getCacheDir(), day))) {
+            try {
+                available.addAll(DailyPrices.dates(first, today, () -> checkDownload(request)));
+                indexLoaded = true;
+            } catch (java.util.concurrent.CancellationException cancelled) {
                 if (!active(request)) return;
+            } catch (Exception error) {
+                failed++;
+                android.util.Log.w("FuelHere", "Daily index unavailable", error);
+            }
+        }
+        for (int i = 0; i < missing.size(); i++) {
+            LocalDate day = missing.get(i);
+            if (!active(request)) return;
+            boolean cached = DailyPrices.cached(host.getCacheDir(), day);
+            if (!cached && !downloadsAllowed()) {
                 LocalDate quarter = day.withDayOfMonth(1).minusMonths((day.getMonthValue() - 1) % 3);
-                if (db.meta("history:" + id + ":" + quarter) != null) continue;
-                if (db.meta("daily:" + id + ":" + day) == null)
-                    missing.add(day);
+                if (!indexLoaded || available.contains(day) || !quarter.plusMonths(3).isAfter(today)) deferred = true;
+                continue;
             }
-            for (int i = 0; i < missing.size(); i++) {
-                if (!active(request)) return;
-                LocalDate day = missing.get(i);
-                progress(request, dates.format(day));
-                try {
-                    var offers = DailyPrices.load(host.getCacheDir(), day, id, percent -> downloadProgress(request, percent));
-                    db.importHistory(id, Collections.singletonMap(day.toEpochDay(), offers));
-                    db.setMeta("daily:" + id + ":" + day, "1");
-                    if (i % 4 == 0) redraw(request);
-                } catch (Exception error) {
-                    failed++;
-                    android.util.Log.w("FuelHere", "Daily prices " + day, error);
-                }
+            if (!cached && !available.contains(day)) continue;
+            progress(request, dates.format(day));
+            try {
+                var offers = DailyPrices.load(host.getCacheDir(), day, id,
+                        percent -> archiveProgress(request, percent), () -> checkDownload(request));
+                db.importHistory(id, Collections.singletonMap(day.toEpochDay(), offers));
+                db.setMeta("daily:" + id + ":" + day, "1");
+                if (i % 4 == 0) redraw(request);
+            } catch (java.util.concurrent.CancellationException cancelled) {
+                deferred = true;
+            } catch (Exception error) {
+                failed++;
+                android.util.Log.w("FuelHere", "Daily prices " + day, error);
             }
-        } catch (Exception error) {
-            failed++;
-            android.util.Log.w("FuelHere", "Daily index unavailable", error);
         }
         int errors = failed;
+        boolean waiting = deferred;
         host.runOnUiThread(() -> {
             if (!active(request)) return;
             downloadStatus.setVisibility(View.GONE);
-            status.setText(errors == 0 ? R.string.history_loaded : R.string.history_failed);
+            status.setText(waiting ? R.string.history_waiting_network :
+                    errors == 0 ? R.string.history_loaded : R.string.history_failed);
             refresh();
         });
     }
