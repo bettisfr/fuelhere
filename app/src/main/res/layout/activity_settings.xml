@@ -110,6 +110,12 @@
             <LinearLayout style="@style/SettingsSection">
 
                 <it.fuelhere.app.ui.SettingRow
+                    android:id="@+id/setting_history_cache"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/history_cache_clear" />
+
+                <it.fuelhere.app.ui.SettingRow
                     android:id="@+id/setting_about"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

@@ -198,4 +198,9 @@
     <string name="favorites_reorder">Reorder favorites</string>
     <string name="favorites_move_up">Move up</string>
     <string name="favorites_move_down">Move down</string>
+    <string name="history_cache_clear">Clear history cache</string>
+    <string name="history_cache_confirm">This deletes %1$s of downloaded files. Prices already shown in your charts stay; other stations or periods may need to download the files again.</string>
+    <string name="history_cache_delete">Delete</string>
+    <string name="history_cache_cleared">History cache cleared.</string>
+    <string name="history_cache_failed">Some files could not be deleted.</string>
 </resources>

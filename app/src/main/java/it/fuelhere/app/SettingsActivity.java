@@ -1,8 +1,10 @@
 package it.fuelhere.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Bundle;
+import android.text.format.Formatter;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -10,6 +12,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -30,6 +33,7 @@ import it.fuelhere.app.providers.UnitedKingdomProvider;
 import it.fuelhere.app.providers.SloveniaProvider;
 import it.fuelhere.app.providers.PumperlyProvider;
 import it.fuelhere.app.providers.DailyPrices;
+import it.fuelhere.app.providers.HistoryCache;
 import it.fuelhere.app.providers.MimitCsv;
 import it.fuelhere.app.ui.SettingRow;
 import it.fuelhere.app.update.GitHubUpdates;
@@ -104,10 +108,29 @@ public final class SettingsActivity extends Activity {
                 getString(R.string.distance_km, String.valueOf(it.fuelhere.app.data.ListRadius.cheapest(this))),
                 panel -> addRadius(panel, R.string.radius_cheapest, it.fuelhere.app.data.ListRadius.cheapest(this),
                         km -> it.fuelhere.app.data.ListRadius.saveCheapest(this, km)));
+        bindHistoryCache(screen.findViewById(R.id.setting_history_cache));
         subpage(screen, R.id.setting_about, null, this::showAbout);
         subpage(screen, R.id.setting_credits, null, this::addCredits);
         setContentView(screen);
         overview.post(() -> overview.scrollTo(0, overviewOffset));
+    }
+
+    private void bindHistoryCache(SettingRow row) {
+        long bytes = HistoryCache.size(getCacheDir());
+        String size = Formatter.formatShortFileSize(this, bytes);
+        row.setValue(size);
+        row.setEnabled(bytes > 0);
+        row.onClick(() -> new AlertDialog.Builder(this)
+                .setTitle(R.string.history_cache_clear)
+                .setMessage(getString(R.string.history_cache_confirm, size))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.history_cache_delete, (dialog, which) -> {
+                    boolean cleared = HistoryCache.clear(getCacheDir());
+                    Toast.makeText(this, cleared ? R.string.history_cache_cleared : R.string.history_cache_failed,
+                            Toast.LENGTH_SHORT).show();
+                    bindHistoryCache(row);
+                })
+                .show());
     }
 
     private void back() {

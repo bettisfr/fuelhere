@@ -2,6 +2,8 @@ package it.fuelhere.app.ui;
 
 import android.app.Activity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.SeekBar;
 import android.widget.LinearLayout;
@@ -95,6 +97,7 @@ public final class HistorySheet {
         chart = new PriceChart(host, locale, selection, LivePriceText.unit(type));
         sheet.body().addView(chart, sheet.body().indexOfChild(selection), new LinearLayout.LayoutParams(-1, sheet.dp(158)));
         stats = line();
+        stats.setMinLines(4);
         stats.setText(R.string.live_loading);
         line().setText(R.string.history_note);
         sheet.section(R.string.history_archive);
@@ -107,9 +110,20 @@ public final class HistorySheet {
                 metered.getPaddingRight(), sheet.dp(8));
         metered.setChecked(allowMetered);
         sheet.body().addView(metered, new LinearLayout.LayoutParams(-1, -2));
-        status = line();
+        // The sheet is as tall as its content, so keep room for the longest message: otherwise it
+        // jumps each time the download line comes and goes.
+        FrameLayout updates = new FrameLayout(host);
+        TextView room = line(updates);
+        room.setText(R.string.history_waiting_network);
+        room.setMinLines(3);
+        room.setVisibility(View.INVISIBLE);
+        LinearLayout messages = new LinearLayout(host);
+        messages.setOrientation(LinearLayout.VERTICAL);
+        updates.addView(messages);
+        sheet.body().addView(updates);
+        status = line(messages);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        downloadStatus = line();
+        downloadStatus = line(messages);
         downloadStatus.setVisibility(View.GONE);
         metered.setOnCheckedChangeListener((button, checked) -> {
             allowMetered = checked;
@@ -136,9 +150,13 @@ public final class HistorySheet {
     }
 
     private TextView line() {
+        return line(sheet.body());
+    }
+
+    private TextView line(ViewGroup parent) {
         TextView text = new TextView(host, null, 0, R.style.FuelText_Body_Muted);
         text.setPadding(0, sheet.dp(5), 0, sheet.dp(7));
-        sheet.body().addView(text);
+        parent.addView(text);
         return text;
     }
 

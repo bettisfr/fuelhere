@@ -188,4 +188,9 @@
     <string name="favorites_reorder">Riordina preferiti</string>
     <string name="favorites_move_up">Sposta su</string>
     <string name="favorites_move_down">Sposta giù</string>
+    <string name="history_cache_clear">Cancella cache storico</string>
+    <string name="history_cache_confirm">Verranno eliminati %1$s di file scaricati. I prezzi già mostrati nei grafici restano; per altri distributori o periodi potrebbe servire scaricare di nuovo i file.</string>
+    <string name="history_cache_delete">Elimina</string>
+    <string name="history_cache_cleared">Cache dello storico cancellata.</string>
+    <string name="history_cache_failed">Alcuni file non sono stati eliminati.</string>
 </resources>
