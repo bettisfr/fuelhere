@@ -312,7 +312,27 @@ public final class StationDatabase extends SQLiteOpenHelper {
         return stations(where.toString(), type, mode, args.toArray(new String[0]));
     }
 
+    /** Few enough rows to fit one 2 MB cursor window even when each has opening hours of several KB. */
+    private static final int PAGE = 300;
+
+    /**
+     * Reads the stations in pages by id. A cursor over all of them spans several windows and runs its query
+     * again for each one; if an import commits in between, the next row may be missing and reading it throws.
+     */
     private List<MapStation> stations(String where, FuelType type, FuelMode mode, String... whereArgs) {
+        List<MapStation> stations = new ArrayList<>();
+        long after = Long.MIN_VALUE;
+        int read;
+        do {
+            read = addStations(stations, after, where, type, mode, whereArgs);
+            if (read > 0) after = stations.get(stations.size() - 1).id();
+        } while (read == PAGE);
+        return stations;
+    }
+
+    /** Adds the next page of stations with an id above {@code after}; returns how many there were. */
+    private int addStations(List<MapStation> stations, long after, String where, FuelType type, FuelMode mode,
+                            String... whereArgs) {
         String self = switch (mode) {
             case SELF -> " AND p.self = 1";
             case ATTENDED -> " AND p.self = 0";
@@ -321,12 +341,12 @@ public final class StationDatabase extends SQLiteOpenHelper {
         String[] args = new String[whereArgs.length + 1];
         args[0] = type.name();
         System.arraycopy(whereArgs, 0, args, 1, whereArgs.length);
-        List<MapStation> stations = new ArrayList<>();
+        int before = stations.size();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT s.id, s.latitude, s.longitude, s.brand, s.name,"
                 + " s.address, s.municipality, s.highway, MIN(p.price), p.self, p.reported_at, h.body FROM station s"
                 + " LEFT JOIN price p ON p.station_id = s.id AND p.type = ?" + self
                 + " LEFT JOIN hours h ON h.station_id = s.id"
-                + " WHERE " + where + " GROUP BY s.id", args)) {
+                + " WHERE s.id > " + after + " AND (" + where + ") GROUP BY s.id ORDER BY s.id LIMIT " + PAGE, args)) {
             long now = System.currentTimeMillis() / 1000;
             while (rows.moveToNext()) {
                 boolean priced = !rows.isNull(8);
@@ -342,7 +362,7 @@ public final class StationDatabase extends SQLiteOpenHelper {
                         useLive ? live.reportedAt() : reported));
             }
         }
-        return stations;
+        return stations.size() - before;
     }
 
     public Summary summary() {

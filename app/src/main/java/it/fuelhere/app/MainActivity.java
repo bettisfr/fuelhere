@@ -394,7 +394,14 @@ public final class MainActivity extends Activity {
         FuelType type = fuel;
         FuelMode service = mode;
         Background.IO.execute(() -> {
-            List<MapStation> stations = StationDatabase.get(this).nationalStations(type, service);
+            List<MapStation> stations;
+            try {
+                stations = StationDatabase.get(this).nationalStations(type, service);
+            } catch (RuntimeException error) {
+                // Only a label depends on this: leave it out rather than close the app.
+                android.util.Log.w("FuelHere", "National average unavailable", error);
+                return;
+            }
             double average = new PriceComparison(stations, java.util.Map.of(),
                     System.currentTimeMillis() / 1000).average("EUR");
             runOnUiThread(() -> {
