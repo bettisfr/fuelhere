@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/map.png" width="250" alt="Map of central Rome with the price at each fuel station">
-  <img src="docs/screenshots/cheapest.png" width="250" alt="The cheapest stations within 10 km">
-  <img src="docs/screenshots/history.png" width="250" alt="Chart of the price at one station over 90 days">
+  <img src="docs/screenshots/map.png" width="31%" alt="Map of central Rome with the price at each fuel station">
+  <img src="docs/screenshots/cheapest.png" width="31%" alt="The cheapest stations within 10 km">
+  <img src="docs/screenshots/history.png" width="31%" alt="Chart of the price at one station over 90 days">
 </p>
 
 FuelHere is a small app I make in my spare time and share as it is. If it is useful to you too, help yourself.
