@@ -186,7 +186,10 @@ function pinIcon(station) {
     const pin = element('div', 'pin' + (station.highway ? ' highway' : ''));
     pin.classList.add(station.shade != null ? 'shaded' : 'suspect');
     // The price and the tip below it share the price's color.
-    if (station.shade != null) pin.style.setProperty('--price-shade', priceColor(station.shade));
+    // The lowest on screen is always green, even when a group or a hidden station has a lower price.
+    if (station.shade != null) {
+        pin.style.setProperty('--price-shade', priceColor(station.cheapest ? -1 : station.shade));
+    }
     // The lowest price in view stands out, with a tag above it.
     if (station.cheapest) {
         pin.classList.add('cheapest');

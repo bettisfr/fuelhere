@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import it.fuelhere.app.data.MapStation;
 import it.fuelhere.app.providers.StationProvider;
@@ -17,18 +18,34 @@ public final class PriceComparison {
     private final long now;
 
     public PriceComparison(List<MapStation> stations, Map<Long, StationProvider.Source> sources, long now) {
+        this(stations, station -> true, sources, now);
+    }
+
+    /**
+     * Judges which prices are plausible from all the {@code stations}, but takes the average and the shades only
+     * from the {@code visible} ones: a cheaper station just off screen must not take the green from the cheapest in view.
+     */
+    public PriceComparison(List<MapStation> stations, Predicate<MapStation> visible,
+                           Map<Long, StationProvider.Source> sources, long now) {
         this.sources = sources;
         this.now = now;
         Map<String, List<Double>> byCurrency = new HashMap<>();
+        Map<String, List<Double>> inView = new HashMap<>();
         for (MapStation station : stations) {
             if (isComparable(station)) {
                 byCurrency.computeIfAbsent(currency(station), ignored -> new ArrayList<>()).add(station.price());
+                if (visible.test(station)) {
+                    inView.computeIfAbsent(currency(station), ignored -> new ArrayList<>()).add(station.price());
+                }
             }
         }
         for (var entry : byCurrency.entrySet()) {
             double[] values = entry.getValue().stream().mapToDouble(Double::doubleValue).toArray();
             PlausiblePrices plausible = new PlausiblePrices(values);
-            double[] accepted = plausible.filter(values);
+            double[] accepted = plausible.filter(inView.getOrDefault(entry.getKey(), List.of()).stream()
+                    .mapToDouble(Double::doubleValue).toArray());
+            // Nothing to compare in view: the stations around it still get their colors.
+            if (accepted.length == 0) accepted = plausible.filter(values);
             double average = java.util.Arrays.stream(accepted).average().orElse(Double.NaN);
             scales.put(entry.getKey(), new Scale(plausible, new PriceShades(accepted), average));
         }

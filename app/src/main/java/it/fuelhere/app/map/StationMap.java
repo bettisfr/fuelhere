@@ -446,7 +446,7 @@ public final class StationMap {
             return source == null || source.roadTypeKnown();
         });
         String visibleAverage = visibleAverage(stations, sources, visibleBounds, type);
-        Payload data = json(stations, sources, zoom, chosen, type, prices);
+        Payload data = json(stations, sources, visibleBounds, zoom, chosen, type, prices);
         activity.runOnUiThread(() -> {
             if (request != generation.get() || activity.isDestroyed()) return;
             web.evaluateJavascript("showStations(" + data.json() + ")", null);
@@ -529,7 +529,9 @@ public final class StationMap {
         List<MapStation> visible = stations.stream()
                 .filter(station -> bounds.contains(station.latitude(), station.longitude()))
                 .collect(java.util.stream.Collectors.toList());
-        PriceComparison comparison = new PriceComparison(visible, sources, System.currentTimeMillis() / 1000);
+        PriceComparison comparison = new PriceComparison(stations,
+                station -> bounds.contains(station.latitude(), station.longitude()), sources,
+                System.currentTimeMillis() / 1000);
         String currency = null;
         for (MapStation station : visible) {
             if (!comparison.eligible(station)) continue;
@@ -543,9 +545,10 @@ public final class StationMap {
     }
 
     private Payload json(List<MapStation> stations, Map<Long, StationProvider.Source> sources,
-                         double zoom, MapFilter chosen, FuelType type, FuelMode service) {
+                         StationProvider.Bounds visibleBounds, double zoom, MapFilter chosen, FuelType type, FuelMode service) {
         long now = System.currentTimeMillis() / 1000;
-        PriceComparison comparison = new PriceComparison(stations, sources, now);
+        PriceComparison comparison = new PriceComparison(stations,
+                station -> visibleBounds.contains(station.latitude(), station.longitude()), sources, now);
         Set<String> currencies = new java.util.HashSet<>();
         for (MapStation station : stations) {
             if (comparison.eligible(station)) currencies.add(comparison.currency(station));
