@@ -1,39 +1,76 @@
-# FuelHere
+<p align="center">
+  <img src="docs/logo.png" width="180" alt="FuelHere logo">
+</p>
 
-FuelHere is an Android app for fuel stations and prices, starting with the official open data of the Italian Ministry of Enterprises and Made in Italy (MIMIT) and extending to other European countries with official sources. The interface follows Android’s language settings and is available in English and Italian.
+<h1 align="center">FuelHere</h1>
 
-The Italian map, station details, favorites and filters cover parts of phases 1–4 of the [work plan](PLAN.md) (in Italian). The app keeps a copy of the MIMIT station registry and daily prices on the phone and shows every station on an OpenStreetMap map, with the price of the chosen fuel, the brand and, close up, whether it is open as declared. Filters choose the fuel, the service, highways, brands, prices below the average in view or no older than a week. Nearest, Cheapest and Favorites list the stations around the chosen place; each opens its details, opening hours and directions in the phone's maps app.
+<p align="center"><b>Fuel prices around you, on a map.</b></p>
 
-From a map popup or a station in a list, tap **Check price on MIMIT** to compare the daily price with the latest applicable offer for the selected fuel and service. Portal responses are reused for five minutes. The map and rankings keep using daily data.
+<p align="center">
+  <a href="https://github.com/bettisfr/fuelhere/releases/latest/download/FuelHere.apk"><img src="docs/download.png" width="260" alt="Download the APK"></a>
+</p>
 
-Open **Price history** from the map popup or station sheet to choose a period ending today, from a week to two years. FuelHere saves daily MIMIT snapshots for stations whose history you open, whenever the app imports prices. History opens at 90 days. Choosing a period automatically retrieves overlapping [MIMIT archives](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-archivio-prezzi) and available [daily copies of MIMIT exports](https://github.com/LucaDDDD/benzina-data) for missing dates on unmetered connections. To use mobile data or other metered networks, enable **Download history on metered networks** in the history sheet; this choice is remembered. National files are cached locally (about 50 MB per quarter). To free the space, use **Clear history cache** in the settings; prices already saved for your charts stay. Saved history and cached quarterly and daily archives remain available without enabling metered downloads. The app checks the station on the portal for today and prefers that observation over the daily snapshot. Dashed segments span missing observations and do not enter statistics. The percentage compares the means of available days in consecutive periods of equal length.
+<p align="center">
+  <sub>Android 8 or later · less than 1 MB · English and Italian · free, no ads, no account</sub>
+</p>
 
-## Download
+<p align="center">
+  <img src="docs/screenshots/map.png" width="250" alt="Map of central Rome with the price at each fuel station">
+  <img src="docs/screenshots/cheapest.png" width="250" alt="The cheapest stations within 10 km">
+  <img src="docs/screenshots/history.png" width="250" alt="Chart of the price at one station over 90 days">
+</p>
 
-To install and track the signed release with [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/bettisfr/fuelhere` as the app source. Each release includes one APK, `FuelHere.apk`. The debug build is a separate app.
+FuelHere is a small app I make in my spare time and share as it is. If it is useful to you too, help yourself.
 
-Download the signed [FuelHere APK](https://github.com/bettisfr/fuelhere/releases/latest/download/FuelHere.apk) from GitHub Releases. Android asks you to confirm the installation and later updates. FuelHere checks for a new release when opened, at most once a day.
+## Install
 
-## Data sources
+1. [Download the APK](https://github.com/bettisfr/fuelhere/releases/latest/download/FuelHere.apk) on your phone and open it.
+2. If Android asks, allow your browser to install apps.
+3. That’s it. The app tells you when a new version is out.
 
-Stations and prices come from the daily open data of MIMIT’s Osservaprezzi carburanti, published under IODL 2.0. [MIMIT open data](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) · [IODL 2.0](https://www.dati.gov.it/iodl/2.0/)
+Prefer [Obtainium](https://github.com/ImranR98/Obtainium)? Add `https://github.com/bettisfr/fuelhere`. Older versions are in the [releases](https://github.com/bettisfr/fuelhere/releases).
 
-## Build and run
+## What it does
 
-Use JDK 17 and Android SDK Platform 35. The app runs on Android 8.0 (API 26) or later. Set `ANDROID_HOME` to your SDK directory or open the project in Android Studio to configure it.
+- **Map**: every station with its price, coloured from cheap to expensive
+- **Nearest and Cheapest**: lists around you or any place you search
+- **Filters**: fuel, self-serve or full-serve, brand, highways, recent prices only
+- **Station details**: opening hours, directions, and a live price check in Italy
+- **Price history**: up to two years for each Italian station
+- **Favorites**: the stations you use, always at hand
+- **Abroad**: prices for many other European countries on the map
+
+The [guide](docs/guide.md) covers every feature in detail.
+
+## Data
+
+Italian stations and prices are the official open data of the Ministry of Enterprises and Made in Italy (MIMIT). Other countries use the national sources listed in the guide. See [data sources and credits](docs/guide.md#data-sources).
+
+## Feedback
+
+Something wrong, or an idea? [Open an issue](https://github.com/bettisfr/fuelhere/issues/new). For a bug, add your phone model, Android version and app version.
+
+## Build it yourself
+
+You need JDK 17 and Android SDK Platform 35.
 
 ```sh
-./gradlew test :app:assembleDebug
-```
-
-The debug build installs as **FuelHere Debug** (`it.fuelhere.app.debug`) and can run beside a release build (`it.fuelhere.app`). To build and install Debug on every connected device and running emulator:
-
-```sh
+git clone https://github.com/bettisfr/fuelhere.git
+cd fuelhere
 ./gradlew :app:installDebug
 ```
 
-The app bundles the Roboto typeface. [Roboto](https://github.com/googlefonts/roboto-classic) · [SIL Open Font License](app/src/main/assets/licenses/roboto.txt)
+The debug build installs beside the released app, with its own data. More in the [guide](docs/guide.md#build-and-run).
+
+## The Here apps
+
+<table>
+  <tr>
+    <td align="center" width="200"><a href="https://github.com/bettisfr/skyhere"><img src="https://raw.githubusercontent.com/bettisfr/skyhere/main/docs/logo.png" width="72" alt=""><br><b>SkyHere</b></a><br><sub>Weather, sky and earthquakes for the place you are in.</sub></td>
+    <td align="center" width="200"><a href="https://github.com/bettisfr/tvhere"><img src="https://raw.githubusercontent.com/bettisfr/tvhere/main/docs/logo.png" width="72" alt=""><br><b>TvHere</b></a><br><sub>What is on TV, now and in the coming days.</sub></td>
+  </tr>
+</table>
 
 ## License
 
-This program is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License version 3](LICENSE) or, at your option, any later version. The bundled Roboto typeface keeps its own license.
+[GNU GPL v3](LICENSE) or later. Bundled third-party components keep their own licenses.
